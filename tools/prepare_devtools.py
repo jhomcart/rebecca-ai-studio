@@ -45,7 +45,9 @@ GPL2_SHA256 = "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
 TERMUX_PREFIX = b"/data/data/com.termux/files/usr"
 TERMUX_SHELL = TERMUX_PREFIX + b"/bin/sh"
 ANDROID_SHELL = b"/system/bin/sh"
-TARGETS = ("python", "nodejs-lts", "git", "npm", "python-pip", "ca-certificates", "proot")
+# CPython wheels and extension modules may link against libuuid.so even when
+# the selected top-level packages do not declare it in their APT dependency graph.
+TARGETS = ("python", "nodejs-lts", "git", "npm", "python-pip", "ca-certificates", "proot", "libuuid")
 # The Termux proot package contains a 32-bit loader in addition to its ARM64
 # loader.  The APK's arm64-v8a directory cannot execute that binary and this
 # optional runtime deliberately supports an ARM64 Linux rootfs only.
@@ -76,19 +78,31 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(url: str, destination: Path, expected_sha256: str | None = None) -> None:
+def download(
+    url: str,
+    destination: Path,
+    expected_sha256: str | None = None,
+    expected_size: int | None = None,
+    pool_url: str = POOL_URL,
+) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and (not expected_sha256 or sha256_file(destination) == expected_sha256):
-        return
+    if destination.exists():
+        valid_size = expected_size is None or destination.stat().st_size == expected_size
+        valid_hash = not expected_sha256 or sha256_file(destination) == expected_sha256
+        if valid_size and valid_hash:
+            return
+        destination.unlink()
     partial = destination.with_suffix(destination.suffix + ".partial")
     partial.unlink(missing_ok=True)
     # A pinned package can disappear from the primary pool while an official
     # Termux mirror or CDN still retains it. Mirrors may only supply the exact
     # bytes recorded in the lock; every candidate is SHA-256 checked.
     urls = [url]
-    if expected_sha256 and url.startswith(POOL_URL):
-        relative_path = url[len(POOL_URL):]
+    pool_base = pool_url.rstrip('/') + '/'
+    if expected_sha256 and url.startswith(pool_base):
+        relative_path = url[len(pool_base):]
         mirror_bases = (
+            POOL_URL,
             "https://packages-cf.termux.dev/apt/termux-main/",
             "https://grimler.se/termux/termux-main/",
             "https://mirror.ufscar.br/termux/termux-main/",
@@ -98,13 +112,16 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
             "https://fast-mirror.isrc.ac.cn/termux/termux-main/",
             "https://mirrors.ravidwivedi.in/termux/termux-main/",
         )
-        urls.extend(base + relative_path for base in mirror_bases)
+        urls.extend(base + relative_path for base in mirror_bases if base.rstrip('/') + '/' != pool_base)
     failures = []
     for candidate in dict.fromkeys(urls):
         try:
             request = urllib.request.Request(candidate, headers={"User-Agent": "curl/8.22.0"})
             with urllib.request.urlopen(request, timeout=180) as response, partial.open("wb") as output:
                 shutil.copyfileobj(response, output)
+            if expected_size is not None and partial.stat().st_size != expected_size:
+                failures.append(f"{candidate}: size mismatch ({partial.stat().st_size} != {expected_size})")
+                continue
             if expected_sha256:
                 actual_sha256 = sha256_file(partial)
                 if actual_sha256 != expected_sha256:
@@ -158,12 +175,24 @@ def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
     if len(sources) != 1:
         raise PackagingError("libc++ must have exactly one pinned NDK source")
     source = sources[0]
-    expected_url = "https://dl.google.com/android/repository/android-ndk-r30-linux.zip"
-    expected_path = "android-ndk-r30/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
-    if source.get("url") != expected_url or source.get("sha256") != "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2":
-        raise PackagingError("libc++ source does not match the pinned Termux NDK r30 recipe")
-    archive_path = CACHE_DIR / f"libcxx-ndk-r30-{source['sha256'][:16]}.zip"
-    download(source["url"], archive_path, source["sha256"])
+    source_url = source.get("url", "")
+    match = re.fullmatch(
+        r"https://dl\.google\.com/android/repository/android-ndk-r(\d+)-linux\.zip",
+        source_url,
+    )
+    source_sha256 = source.get("sha256", "")
+    if not match or not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
+        raise PackagingError("libc++ source is not a SHA-256-pinned official Android NDK archive")
+    ndk_version = match.group(1)
+    recipe_version = str(package.get("recipeVersion", ndk_version))
+    if recipe_version != ndk_version:
+        raise PackagingError("libc++ NDK archive version does not match its pinned Termux recipe")
+    expected_path = (
+        f"android-ndk-r{ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/"
+        "sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+    )
+    archive_path = CACHE_DIR / f"libcxx-ndk-r{ndk_version}-{source_sha256[:16]}.zip"
+    download(source_url, archive_path, source_sha256)
     try:
         with zipfile.ZipFile(archive_path) as archive:
             matches = [info for info in archive.infolist() if info.filename == expected_path]
@@ -285,7 +314,7 @@ def recipe_metadata(package: str, record: dict[str, str], recipe_commit: str) ->
     # upstream source bit used by the Termux build service.
     # A few Termux recipes emit more than one binary package. Keep their
     # actual source recipe rather than inventing a non-existent path.
-    recipe_package = {"ncurses-ui-libs": "ncurses"}.get(package, package)
+    recipe_package = {"ncurses-ui-libs": "ncurses", "libuuid": "util-linux"}.get(package, package)
     recipe = f"https://github.com/termux/termux-packages/blob/{recipe_commit}/packages/{recipe_package}/build.sh"
     try:
         with urllib.request.urlopen(recipe.replace("github.com/", "raw.githubusercontent.com/").replace("/blob/", "/"), timeout=60) as response:
@@ -435,10 +464,20 @@ def git_head(url: str = "https://github.com/termux/termux-packages.git") -> str:
     return commit
 
 
-def write_lock(index_path: Path | None, recipe_commit: str | None) -> dict[str, Any]:
-    cache_index = index_path or (ROOT / ".runtime-cache" / "termux-Packages")
-    download(INDEX_URL, cache_index)
-    raw_index = cache_index.read_bytes()
+def write_lock(
+    index_path: Path | None,
+    recipe_commit: str | None,
+    index_url: str = INDEX_URL,
+    pool_url: str = POOL_URL,
+) -> dict[str, Any]:
+    if index_path is not None:
+        if not index_path.is_file():
+            raise PackagingError(f"local Packages index does not exist: {index_path}")
+        raw_index = index_path.read_bytes()
+    else:
+        cache_index = ROOT / ".runtime-cache" / "termux-Packages"
+        download(index_url, cache_index)
+        raw_index = cache_index.read_bytes()
     index = parse_control(raw_index.decode("utf-8"))
     recipe_commit = recipe_commit or git_head()
     recipe_archive_url = f"https://codeload.github.com/termux/termux-packages/tar.gz/{recipe_commit}"
@@ -463,8 +502,8 @@ def write_lock(index_path: Path | None, recipe_commit: str | None) -> dict[str, 
         "schema": 1,
         "architecture": "aarch64",
         "targets": list(TARGETS),
-        "index": {"url": INDEX_URL, "sha256": sha256_bytes(raw_index)},
-        "poolUrl": POOL_URL,
+        "index": {"url": index_url, "sha256": sha256_bytes(raw_index)},
+        "poolUrl": pool_url,
         "termuxPackagesRecipeCommit": recipe_commit,
         "recipeArchive": {
             "url": recipe_archive_url,
@@ -830,7 +869,10 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
             # Debian filenames may contain an epoch colon, which is illegal on
             # Windows. The archive hash is a safe, unambiguous cache key.
             deb = CACHE_DIR / f"{package['name']}-{package['sha256'][:16]}.deb"
-            download(lock["poolUrl"] + package["filename"], deb, package["sha256"])
+            download(
+                lock["poolUrl"] + package["filename"], deb,
+                package["sha256"], package["size"], lock["poolUrl"],
+            )
             name, raw_tar = deb_data_tar(deb)
             with open_tar(name, raw_tar) as archive:
                 for member in safe_tar_members(archive):
@@ -1100,12 +1142,14 @@ def verify_output() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-lock", action="store_true", help="freeze current official aarch64 Packages metadata")
-    parser.add_argument("--index", type=Path, help="local Packages index, for reproducible lock tests")
+    parser.add_argument("--index", type=Path, help="local Packages index, for reproducible lock generation")
+    parser.add_argument("--index-url", default=INDEX_URL, help="aarch64 Packages index URL")
+    parser.add_argument("--pool-url", default=POOL_URL, help="Termux pool base URL corresponding to the index")
     parser.add_argument("--recipe-commit", help="pinned termux-packages recipe commit used in lock")
     parser.add_argument("--verify", action="store_true", help="verify an already prepared output")
     args = parser.parse_args()
     if args.write_lock:
-        lock = write_lock(args.index, args.recipe_commit)
+        lock = write_lock(args.index, args.recipe_commit, args.index_url, args.pool_url)
         print(f"Wrote {LOCK_PATH} with {len(lock['packages'])} packages")
     elif args.verify:
         verify_output()

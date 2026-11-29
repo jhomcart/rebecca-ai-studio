@@ -16,6 +16,7 @@ public class AppLanguageTest {
         var context=RuntimeEnvironment.getApplication();AppLanguage.initialize(context);
         assertEquals("Settings",Texts.t("설정"));AppLanguage.set(context,"ko");assertEquals("설정",Texts.t("설정"));
         AppLanguage.initialize(context);assertEquals("ko",AppLanguage.choice(context));
+        AppLanguage.set(context,"pt-BR");assertEquals("pt-BR",AppLanguage.choice(context));assertEquals("Settings",Texts.t("설정"));
         AppLanguage.set(context,"en");assertEquals("Settings",Texts.t("설정"));assertEquals("user content",Texts.t("user content"));
         assertThrows(IllegalArgumentException.class,()->AppLanguage.set(context,"unsupported"));
     }

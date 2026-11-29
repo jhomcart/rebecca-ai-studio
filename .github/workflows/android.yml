@@ -57,10 +57,14 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Check responsive browser layouts
         if: steps.reuse.outputs.browser_reused != 'true'
+        timeout-minutes: 8
         run: |
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y fonts-noto-cjk
-          npm run test:layout
+          # GitHub's Ubuntu image already provides Playwright's system libraries.
+          # Install only the pinned browser binary; cap network/package stalls so
+          # the layout suite gets a predictable share of the eight-minute budget.
+          timeout 150s npx playwright install chromium
+          timeout 120s sudo apt-get install -y fonts-noto-cjk
+          timeout 240s npm run test:layout
       # Diagnostic screenshots only when a check failed; successful runs must not spend artifact quota.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure() && steps.reuse.outputs.reused != 'true'
@@ -110,6 +114,16 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
       - run: python3 -m pip install -r tools/requirements-devtools.txt
+      - name: Refresh lock from the official Termux index and MWT package mirror
+        env:
+          TERMUX_INDEX_URL: https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages
+          TERMUX_POOL_URL: https://mirror.mwt.me/termux/main/
+        run: |
+          index="$RUNNER_TEMP/termux-Packages"
+          curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+            --output "$index" "$TERMUX_INDEX_URL"
+          python3 tools/prepare_devtools.py --write-lock \
+            --index "$index" --index-url "$TERMUX_INDEX_URL" --pool-url "$TERMUX_POOL_URL"
       - name: Restore exact prepared runtime
         id: prepared
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -160,6 +174,14 @@ jobs:
       - name: Build and check Android app
         if: ${{ !inputs.apk_only && needs.checks.outputs.tested != 'true' }}
         run: ./gradlew --no-daemon --build-cache assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest assembleRelease testReleaseUnitTest lintRelease
+      - name: Upload isolated debug APK for device testing
+        if: success() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rebecca-ai-studio-debug-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify Android and desktop project transfer interoperability
         if: ${{ !inputs.apk_only && needs.checks.outputs.tested != 'true' }}
         run: |

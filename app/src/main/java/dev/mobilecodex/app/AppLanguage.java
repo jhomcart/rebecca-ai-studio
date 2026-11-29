@@ -30,7 +30,7 @@ final class AppLanguage {
     static JSONObject snapshot(Context context) { return obj("choice", choice(context), "systemLanguage", context.getResources().getConfiguration().getLocales().get(0).toLanguageTag()); }
     @android.annotation.SuppressLint("ApplySharedPref")
     static void set(Context context, String value) throws java.io.IOException {
-        if (!Set.of("system", "en", "ko").contains(value)) throw new IllegalArgumentException("Unsupported language");
+        if (!Set.of("system", "en", "ko", "pt-BR").contains(value)) throw new IllegalArgumentException("Unsupported language");
         if (!context.getSharedPreferences("appearance", 0).edit().putString("language", value).commit()) throw new java.io.IOException("Unable to save language setting");
         configure(context);
         UsageWidgetProvider.updateAll(context);

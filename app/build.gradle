@@ -39,7 +39,7 @@ android {
         }
     }
     buildTypes {
-        debug { if (suppliedSigningStore) signingConfig signingConfigs.provided }
+        debug { applicationIdSuffix '.test'; if (suppliedSigningStore) signingConfig signingConfigs.provided }
         release {
             debuggable false
             minifyEnabled false

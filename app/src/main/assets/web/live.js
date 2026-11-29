@@ -73,7 +73,7 @@
         })];
       }));
       syncVoiceChoice();
-      $('live-language').value = ['auto','ko','en'].includes(language) ? language : 'auto';
+      $('live-language').value = ['auto','ko','en','pt-BR'].includes(language) ? language : 'auto';
     }
     function release(session) {
       cancelAnimationFrame(session.frame);
