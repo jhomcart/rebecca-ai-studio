@@ -1,6 +1,9 @@
 name: Rebecca AI Studio — Debug APK (encrypted artifact)
 
 on:
+  push:
+    branches:
+      - ci/rebecca-debug-apk-safe
   workflow_dispatch:
     inputs:
       upload_encrypted_apk:
@@ -20,6 +23,8 @@ concurrency:
 jobs:
   build:
     name: Build and validate ARM64 debug APK
+    env:
+      APK_ENCRYPTION_KEY: ${{ secrets.REBECCA_APK_ENCRYPTION_KEY }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -102,9 +107,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Encrypt APK for artifact storage
-        if: inputs.upload_encrypted_apk
-        env:
-          APK_ENCRYPTION_KEY: ${{ secrets.REBECCA_APK_ENCRYPTION_KEY }}
+        id: encrypt
+        if: inputs.upload_encrypted_apk || env.APK_ENCRYPTION_KEY != ''
         run: |
           if [ -z "$APK_ENCRYPTION_KEY" ]; then
             echo "::error::Add a 64-character hexadecimal REBECCA_APK_ENCRYPTION_KEY repository secret before requesting encrypted export."
@@ -139,7 +143,7 @@ jobs:
           PY
 
       - name: Upload encrypted APK only
-        if: inputs.upload_encrypted_apk
+        if: steps.encrypt.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rebecca-ai-studio-debug-apk-encrypted
