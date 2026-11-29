@@ -314,7 +314,7 @@ def recipe_metadata(package: str, record: dict[str, str], recipe_commit: str) ->
     # upstream source bit used by the Termux build service.
     # A few Termux recipes emit more than one binary package. Keep their
     # actual source recipe rather than inventing a non-existent path.
-    recipe_package = {"ncurses-ui-libs": "ncurses"}.get(package, package)
+    recipe_package = {"ncurses-ui-libs": "ncurses", "libuuid": "util-linux"}.get(package, package)
     recipe = f"https://github.com/termux/termux-packages/blob/{recipe_commit}/packages/{recipe_package}/build.sh"
     try:
         with urllib.request.urlopen(recipe.replace("github.com/", "raw.githubusercontent.com/").replace("/blob/", "/"), timeout=60) as response:
