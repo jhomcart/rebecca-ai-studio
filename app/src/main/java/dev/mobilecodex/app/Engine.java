@@ -1084,7 +1084,7 @@ public final class Engine {
             launchedConnection[0] = rpc;
             rpc.start();
             diagnostic.initializing();
-            call("initialize", obj("clientInfo", obj("name", "mobile_codex", "title", "Mobile Codex", "version", "0.1.11"),
+            call("initialize", obj("clientInfo", obj("name", "rebecca_ai_studio", "title", "Rebecca AI Studio", "version", "0.1.11"),
                 "capabilities", obj("experimentalApi", true)));
             handshakeCompleted = true;
             diagnostic.initialized();
