@@ -163,7 +163,7 @@ def ca_certificates_payload(package: dict[str, Any]) -> tuple[str, bytes]:
 
 
 def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
-    """Recreate Termux libc++ from the exact NDK r29 archive pinned by its recipe.
+    """Recreate Termux libc++ from the exact NDK archive pinned by its recipe.
 
     Termux's libc++ recipe copies this one ARM64 shared library from the
     Android NDK archive. The live APT pool prunes the matching .deb, so extract
