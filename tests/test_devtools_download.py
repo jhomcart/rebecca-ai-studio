@@ -30,3 +30,31 @@ class PinnedDownloadTests(unittest.TestCase):
                     devtools.download(url, dest, hashlib.sha256(b'right').hexdigest())
             self.assertFalse(dest.exists())
             self.assertFalse(dest.with_suffix('.deb.partial').exists())
+
+    def test_ca_certificates_payload_uses_recipe_pinned_source(self):
+        data = b"-----BEGIN CERTIFICATE-----\\nfixture\\n"
+        digest = hashlib.sha256(data).hexdigest()
+        package = {
+            "name": "ca-certificates",
+            "sources": [{"url": "https://curl.se/ca/cacert-2026-08-13.pem", "sha256": digest}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            original_cache = devtools.CACHE_DIR
+            devtools.CACHE_DIR = Path(directory)
+            try:
+                def write_pinned_source(url, destination, expected):
+                    self.assertEqual(url, package["sources"][0]["url"])
+                    self.assertEqual(expected, digest)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(data)
+                with patch.object(devtools, "download", side_effect=write_pinned_source):
+                    relative, payload = devtools.ca_certificates_payload(package)
+                self.assertEqual(relative, "etc/tls/cert.pem")
+                self.assertEqual(payload, data)
+            finally:
+                devtools.CACHE_DIR = original_cache
+
+    def test_ca_certificates_rejects_unapproved_source(self):
+        package = {"name": "ca-certificates", "sources": [{"url": "https://example.com/ca.pem", "sha256": "0" * 64}]}
+        with self.assertRaisesRegex(devtools.PackagingError, "approved pinned curl CA bundle"):
+            devtools.ca_certificates_payload(package)
