@@ -20,7 +20,8 @@ class PinnedDownloadTests(unittest.TestCase):
             with patch.object(devtools.urllib.request, 'urlopen', side_effect=[urllib.error.HTTPError(url, 404, 'missing', {}, None), io.BytesIO(data)]) as request:
                 devtools.download(url, dest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(dest.read_bytes(), data)
-                self.assertIn('ro.mirror.flokinet.net', request.call_args_list[1].args[0])
+                self.assertIn('ro.mirror.flokinet.net', request.call_args_list[1].args[0].full_url)
+                self.assertEqual(request.call_args_list[0].args[0].get_header('User-agent'), 'curl/8.22.0')
     def test_wrong_mirror_bytes_are_never_cached(self):
         with tempfile.TemporaryDirectory() as directory:
             dest = Path(directory) / 'input.deb'
