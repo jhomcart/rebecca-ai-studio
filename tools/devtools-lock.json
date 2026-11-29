@@ -422,23 +422,23 @@
     {
       "architecture": "aarch64",
       "depends": "zlib",
-      "filename": "pool/main/libs/libsqlite/libsqlite_3.53.4_aarch64.deb",
+      "filename": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_aarch64.deb",
       "homepage": "https://www.sqlite.org",
       "license": "Public Domain",
       "name": "libsqlite",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libsqlite/build.sh",
-      "recipeVersion": "3.53.4",
+      "recipe": "https://github.com/termux/termux-packages/blob/deefb8ef71fe57ccb9bd09177208fd253a32bbc9/packages/libsqlite/build.sh",
+      "recipeVersion": "3.54.1",
       "recipeVersionMatches": true,
-      "sha256": "0e909ce0d50fe123305446cd22e0c5edf535d40344b9b065fbdcdee52f53198d",
-      "size": 759764,
+      "sha256": "3f6368dbaa1faf4d6edf2844f6312d5eea25ebf1aea5912bd5cf622f7cb0083c",
+      "size": 679588,
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "d18fa15aec74d8c17e1463f861095adc01b5ad190256acb4f91d22f0368d232b",
-          "url": "https://www.sqlite.org/2026/sqlite-src-3530400.zip"
+          "url": "https://www.sqlite.org/2026/sqlite-src-3540100.zip",
+          "sha256": "387e7f6cad4797b17848c07d453dc6606917bb356a6cfe5a3abafd38c240c71b"
         }
       ],
-      "version": "3.53.4"
+      "version": "3.54.1-2"
     },
     {
       "architecture": "aarch64",
