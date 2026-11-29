@@ -40,7 +40,36 @@ public final class CodexHome {
                 throw new IOException(t("기존 Codex 데이터 이전 상태를 저장하지 못했습니다."));
             }
         }
+        seedRebeccaInstructions(context, root);
         return new CodexHome(root.getCanonicalFile(), legacy.getCanonicalFile(), new Migration(counts[0], counts[1], counts[2]));
+    }
+    private static void seedRebeccaInstructions(Context context, File root) throws IOException {
+        android.content.SharedPreferences defaults = context.getSharedPreferences("rebecca-defaults", 0);
+        if (defaults.getBoolean("global-instructions-seeded", false)) return;
+        File instructions = new File(root, "AGENTS.md");
+        if (!instructions.exists()) {
+            File pending = new File(root, ".AGENTS.md.seed-" + UUID.randomUUID());
+            try {
+                try (InputStream input = context.getAssets().open("rebecca-default-AGENTS.md")) {
+                    Files.copy(input, pending.toPath());
+                }
+                try { Files.move(pending.toPath(), instructions.toPath(), StandardCopyOption.ATOMIC_MOVE); }
+                catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    Files.move(pending.toPath(), instructions.toPath());
+                } catch (java.nio.file.FileAlreadyExistsException ignored) {
+                    // A user-created file wins if another startup seeded it first.
+                }
+            } catch (IOException error) {
+                throw new IOException(t("Rebecca의 기본 지침을 준비하지 못했습니다."), error);
+            } finally {
+                Files.deleteIfExists(pending.toPath());
+            }
+        } else if (!instructions.isFile()) {
+            throw new IOException(t("Codex AGENTS.md 경로가 파일이 아닙니다."));
+        }
+        if (!defaults.edit().putBoolean("global-instructions-seeded", true).commit()) {
+            throw new IOException(t("Rebecca 기본 설정 상태를 저장하지 못했습니다."));
+        }
     }
     public File root() { return root; }
     /** The old directory remains in place, so older absolute config paths still resolve. */
