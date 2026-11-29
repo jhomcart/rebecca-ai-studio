@@ -76,19 +76,31 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(url: str, destination: Path, expected_sha256: str | None = None) -> None:
+def download(
+    url: str,
+    destination: Path,
+    expected_sha256: str | None = None,
+    expected_size: int | None = None,
+    pool_url: str = POOL_URL,
+) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and (not expected_sha256 or sha256_file(destination) == expected_sha256):
-        return
+    if destination.exists():
+        valid_size = expected_size is None or destination.stat().st_size == expected_size
+        valid_hash = not expected_sha256 or sha256_file(destination) == expected_sha256
+        if valid_size and valid_hash:
+            return
+        destination.unlink()
     partial = destination.with_suffix(destination.suffix + ".partial")
     partial.unlink(missing_ok=True)
     # A pinned package can disappear from the primary pool while an official
     # Termux mirror or CDN still retains it. Mirrors may only supply the exact
     # bytes recorded in the lock; every candidate is SHA-256 checked.
     urls = [url]
-    if expected_sha256 and url.startswith(POOL_URL):
-        relative_path = url[len(POOL_URL):]
+    pool_base = pool_url.rstrip('/') + '/'
+    if expected_sha256 and url.startswith(pool_base):
+        relative_path = url[len(pool_base):]
         mirror_bases = (
+            POOL_URL,
             "https://packages-cf.termux.dev/apt/termux-main/",
             "https://grimler.se/termux/termux-main/",
             "https://mirror.ufscar.br/termux/termux-main/",
@@ -98,13 +110,16 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
             "https://fast-mirror.isrc.ac.cn/termux/termux-main/",
             "https://mirrors.ravidwivedi.in/termux/termux-main/",
         )
-        urls.extend(base + relative_path for base in mirror_bases)
+        urls.extend(base + relative_path for base in mirror_bases if base.rstrip('/') + '/' != pool_base)
     failures = []
     for candidate in dict.fromkeys(urls):
         try:
             request = urllib.request.Request(candidate, headers={"User-Agent": "curl/8.22.0"})
             with urllib.request.urlopen(request, timeout=180) as response, partial.open("wb") as output:
                 shutil.copyfileobj(response, output)
+            if expected_size is not None and partial.stat().st_size != expected_size:
+                failures.append(f"{candidate}: size mismatch ({partial.stat().st_size} != {expected_size})")
+                continue
             if expected_sha256:
                 actual_sha256 = sha256_file(partial)
                 if actual_sha256 != expected_sha256:
@@ -840,7 +855,10 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
             # Debian filenames may contain an epoch colon, which is illegal on
             # Windows. The archive hash is a safe, unambiguous cache key.
             deb = CACHE_DIR / f"{package['name']}-{package['sha256'][:16]}.deb"
-            download(lock["poolUrl"] + package["filename"], deb, package["sha256"])
+            download(
+                lock["poolUrl"] + package["filename"], deb,
+                package["sha256"], package["size"], lock["poolUrl"],
+            )
             name, raw_tar = deb_data_tar(deb)
             with open_tar(name, raw_tar) as archive:
                 for member in safe_tar_members(archive):
