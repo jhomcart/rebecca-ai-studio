@@ -58,3 +58,37 @@ class PinnedDownloadTests(unittest.TestCase):
         package = {"name": "ca-certificates", "sources": [{"url": "https://example.com/ca.pem", "sha256": "0" * 64}]}
         with self.assertRaisesRegex(devtools.PackagingError, "approved pinned curl CA bundle"):
             devtools.ca_certificates_payload(package)
+
+    def test_libcxx_payload_extracts_only_recipe_pinned_ndk_library(self):
+        data = b"\\x7fELF" + b"fixture"
+        package = {
+            "name": "libc++",
+            "sources": [{
+                "url": "https://dl.google.com/android/repository/android-ndk-r29-linux.zip",
+                "sha256": "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            original_cache = devtools.CACHE_DIR
+            devtools.CACHE_DIR = Path(directory)
+            try:
+                def write_pinned_archive(url, destination, expected):
+                    self.assertEqual(url, package["sources"][0]["url"])
+                    self.assertEqual(expected, package["sources"][0]["sha256"])
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    with devtools.zipfile.ZipFile(destination, "w") as archive:
+                        archive.writestr(
+                            "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so",
+                            data,
+                        )
+                with patch.object(devtools, "download", side_effect=write_pinned_archive):
+                    relative, payload = devtools.libcxx_payload(package)
+                self.assertEqual(relative, "lib/libc++_shared.so")
+                self.assertEqual(payload, data)
+            finally:
+                devtools.CACHE_DIR = original_cache
+
+    def test_libcxx_rejects_unpinned_ndk_source(self):
+        package = {"name": "libc++", "sources": [{"url": "https://example.com/ndk.zip", "sha256": "0" * 64}]}
+        with self.assertRaisesRegex(devtools.PackagingError, "pinned Termux NDK r29 recipe"):
+            devtools.libcxx_payload(package)
