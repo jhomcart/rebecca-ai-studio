@@ -82,25 +82,43 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
         return
     partial = destination.with_suffix(destination.suffix + ".partial")
     partial.unlink(missing_ok=True)
-    # A pinned package can disappear from the primary pool while a listed mirror still
-    # retains it. Mirrors may only supply the identical bytes from the existing lock.
+    # A pinned package can disappear from the primary pool while an official
+    # Termux mirror or CDN still retains it. Mirrors may only supply the exact
+    # bytes recorded in the lock; every candidate is SHA-256 checked.
     urls = [url]
     if expected_sha256 and url.startswith(POOL_URL):
-        urls.append("https://ro.mirror.flokinet.net/termux/termux-main/" + url[len(POOL_URL):])
-    last_error = None
-    for candidate in urls:
+        relative_path = url[len(POOL_URL):]
+        mirror_bases = (
+            "https://packages-cf.termux.dev/apt/termux-main/",
+            "https://grimler.se/termux/termux-main/",
+            "https://mirror.ufscar.br/termux/termux-main/",
+            "https://termux.librehat.com/apt/termux-main/",
+            "https://ro.mirror.flokinet.net/termux/termux-main/",
+            "https://mirror.mwt.me/termux/main/",
+        )
+        urls.extend(base + relative_path for base in mirror_bases)
+    failures = []
+    for candidate in dict.fromkeys(urls):
         try:
             with urllib.request.urlopen(candidate, timeout=180) as response, partial.open("wb") as output:
                 shutil.copyfileobj(response, output)
-            if expected_sha256 and sha256_file(partial) != expected_sha256:
-                raise PackagingError(f"SHA-256 mismatch for {candidate}")
+            if expected_sha256:
+                actual_sha256 = sha256_file(partial)
+                if actual_sha256 != expected_sha256:
+                    failures.append(f"{candidate}: SHA-256 mismatch ({actual_sha256})")
+                    continue
             partial.replace(destination)
             return
+        except urllib.error.HTTPError as error:
+            failures.append(f"{candidate}: HTTP {error.code}")
         except (urllib.error.URLError, TimeoutError) as error:
-            last_error = error
+            failures.append(f"{candidate}: {error}")
         finally:
             partial.unlink(missing_ok=True)
-    raise PackagingError(f"Could not download pinned input {url}: {last_error}")
+    raise PackagingError(
+        f"Could not download pinned input {url}; tried {len(set(urls))} source(s): "
+        + "; ".join(failures)
+    )
 
 
 def parse_control(text: str) -> dict[str, dict[str, str]]:
