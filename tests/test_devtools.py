@@ -60,7 +60,7 @@ class DevtoolsPackagingTests(unittest.TestCase):
             }],
         }
         expected_path = "android-ndk-r30/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
-        payload = b"\\x7fELF" + b"verified-arm64-libcxx-r30"
+        payload = b"\x7fELF" + b"verified-arm64-libcxx-r30"
         with tempfile.TemporaryDirectory() as directory:
             archive_path = Path(directory) / "ndk-r30.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
