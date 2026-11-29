@@ -84,8 +84,8 @@ class PinnedDownloadTests(unittest.TestCase):
         package = {
             "name": "libc++",
             "sources": [{
-                "url": "https://dl.google.com/android/repository/android-ndk-r30-linux.zip",
-                "sha256": "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2",
+                "url": "https://dl.google.com/android/repository/android-ndk-r29-linux.zip",
+                "sha256": "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf",
             }],
         }
         with tempfile.TemporaryDirectory() as directory:
@@ -98,7 +98,7 @@ class PinnedDownloadTests(unittest.TestCase):
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     with devtools.zipfile.ZipFile(destination, "w") as archive:
                         archive.writestr(
-                            "android-ndk-r30/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so",
+                            "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so",
                             data,
                         )
                 with patch.object(devtools, "download", side_effect=write_pinned_archive):
@@ -110,7 +110,7 @@ class PinnedDownloadTests(unittest.TestCase):
 
     def test_libcxx_rejects_unpinned_ndk_source(self):
         package = {"name": "libc++", "sources": [{"url": "https://example.com/ndk.zip", "sha256": "0" * 64}]}
-        with self.assertRaisesRegex(devtools.PackagingError, "pinned Termux NDK r30 recipe"):
+        with self.assertRaisesRegex(devtools.PackagingError, "pinned Termux NDK r29 recipe"):
             devtools.libcxx_payload(package)
 
     def test_align_app_libcxx_uses_pinned_termux_runtime_when_codex_compatible(self):
