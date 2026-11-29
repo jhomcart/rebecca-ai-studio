@@ -12,22 +12,40 @@ spec = importlib.util.spec_from_file_location('download_devtools', Path(__file__
 devtools = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(devtools)
 
+
 class PinnedDownloadTests(unittest.TestCase):
-    def test_missing_primary_uses_mirror_only_for_identical_pinned_bytes(self):
+    def test_missing_primary_uses_first_mirror_only_for_identical_pinned_bytes(self):
         data = b'pinned bytes'
         with tempfile.TemporaryDirectory() as directory:
             dest = Path(directory) / 'input.deb'
             url = devtools.POOL_URL + 'pool/input.deb'
-            with patch.object(devtools.urllib.request, 'urlopen', side_effect=[urllib.error.HTTPError(url, 404, 'missing', {}, None), io.BytesIO(data)]) as request:
+            with patch.object(
+                devtools.urllib.request,
+                'urlopen',
+                side_effect=[
+                    urllib.error.HTTPError(url, 404, 'missing', {}, None),
+                    io.BytesIO(data),
+                ],
+            ) as request:
                 devtools.download(url, dest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(dest.read_bytes(), data)
-                self.assertIn('ro.mirror.flokinet.net', request.call_args_list[1].args[0].full_url)
+                self.assertIn('packages-cf.termux.dev', request.call_args_list[1].args[0].full_url)
                 self.assertEqual(request.call_args_list[0].args[0].get_header('User-agent'), 'curl/8.22.0')
+
     def test_wrong_mirror_bytes_are_never_cached(self):
         with tempfile.TemporaryDirectory() as directory:
             dest = Path(directory) / 'input.deb'
             url = devtools.POOL_URL + 'pool/input.deb'
-            with patch.object(devtools.urllib.request, 'urlopen', side_effect=[urllib.error.HTTPError(url, 404, 'missing', {}, None), io.BytesIO(b'wrong')]):
+
+            def response_for(candidate, timeout=180):
+                candidate_url = candidate.full_url
+                if candidate_url == url:
+                    raise urllib.error.HTTPError(candidate_url, 404, 'missing', {}, None)
+                if 'packages-cf.termux.dev' in candidate_url:
+                    return io.BytesIO(b'wrong')
+                raise urllib.error.HTTPError(candidate_url, 404, 'missing', {}, None)
+
+            with patch.object(devtools.urllib.request, 'urlopen', side_effect=response_for):
                 with self.assertRaises(devtools.PackagingError):
                     devtools.download(url, dest, hashlib.sha256(b'right').hexdigest())
             self.assertFalse(dest.exists())
