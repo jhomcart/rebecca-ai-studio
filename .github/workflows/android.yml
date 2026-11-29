@@ -57,6 +57,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Check responsive browser layouts
         if: steps.reuse.outputs.browser_reused != 'true'
+        timeout-minutes: 8
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-cjk
