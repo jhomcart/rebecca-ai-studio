@@ -146,6 +146,36 @@ def ca_certificates_payload(package: dict[str, Any]) -> tuple[str, bytes]:
     return "etc/tls/cert.pem", data
 
 
+def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
+    """Recreate Termux libc++ from the exact NDK archive pinned by its recipe.
+
+    Termux's libc++ recipe copies this one ARM64 shared library from the
+    Android NDK archive. The live APT pool prunes the matching .deb, so extract
+    the identical file from the SHA-256-pinned source archive instead.
+    """
+    sources = package.get("sources", [])
+    if len(sources) != 1:
+        raise PackagingError("libc++ must have exactly one pinned NDK source")
+    source = sources[0]
+    expected_url = "https://dl.google.com/android/repository/android-ndk-r29-linux.zip"
+    expected_path = "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+    if source.get("url") != expected_url or source.get("sha256") != "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf":
+        raise PackagingError("libc++ source does not match the pinned Termux NDK r29 recipe")
+    archive_path = CACHE_DIR / f"libcxx-ndk-r29-{source['sha256'][:16]}.zip"
+    download(source["url"], archive_path, source["sha256"])
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            matches = [info for info in archive.infolist() if info.filename == expected_path]
+            if len(matches) != 1 or matches[0].file_size > 64 * 1024 * 1024:
+                raise PackagingError("pinned NDK archive has no unique bounded ARM64 libc++ payload")
+            data = archive.read(matches[0])
+    except (zipfile.BadZipFile, KeyError) as error:
+        raise PackagingError(f"cannot read pinned NDK libc++ payload: {error}") from error
+    if not data.startswith(b"\\x7fELF"):
+        raise PackagingError("pinned NDK libc++ payload is not an ELF shared library")
+    return "lib/libc++_shared.so", data
+
+
 def parse_control(text: str) -> dict[str, dict[str, str]]:
     """Parse Debian control paragraphs without accepting malformed continuations."""
     packages: dict[str, dict[str, str]] = {}
@@ -751,6 +781,14 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
                 # Reconstruct this one-file payload from the pinned source when
                 # the historical .deb has been pruned from public mirrors.
                 relative, data = ca_certificates_payload(package)
+                if relative in files and files[relative][0] != data:
+                    raise PackagingError(f"conflicting files from packages: {relative}")
+                files[relative] = (data, package["name"])
+                continue
+            if package["name"] == "libc++":
+                # Termux's recipe copies this exact library from its pinned NDK.
+                # Recreate it from that archive when the historical .deb is pruned.
+                relative, data = libcxx_payload(package)
                 if relative in files and files[relative][0] != data:
                     raise PackagingError(f"conflicting files from packages: {relative}")
                 files[relative] = (data, package["name"])
