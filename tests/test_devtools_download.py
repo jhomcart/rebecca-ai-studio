@@ -52,7 +52,7 @@ class PinnedDownloadTests(unittest.TestCase):
             self.assertFalse(dest.with_suffix('.deb.partial').exists())
 
     def test_ca_certificates_payload_uses_recipe_pinned_source(self):
-        data = b"-----BEGIN CERTIFICATE-----\\nfixture\\n"
+        data = b"-----BEGIN CERTIFICATE-----\nfixture\n"
         digest = hashlib.sha256(data).hexdigest()
         package = {
             "name": "ca-certificates",
@@ -168,7 +168,7 @@ class PinnedDownloadTests(unittest.TestCase):
 
 
     def test_write_lock_uses_local_index_and_configured_mirror_urls(self):
-        raw_index = b"Package: fixture\\nVersion: 1\\n"
+        raw_index = b"Package: fixture\nVersion: 1\n"
         record = {
             "Architecture": "all",
             "Version": "1",
@@ -189,10 +189,10 @@ class PinnedDownloadTests(unittest.TestCase):
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(b"pinned recipe archive")
 
-            with patch.object(devtools, "LOCK_PATH", output_lock), \\
-                 patch.object(devtools, "parse_control", return_value={"fixture": record}), \\
-                 patch.object(devtools, "resolve_packages", return_value=["fixture"]), \\
-                 patch.object(devtools, "recipe_metadata", return_value={"sources": [], "sourceArchiveStatus": "local"}), \\
+            with patch.object(devtools, "LOCK_PATH", output_lock), \
+                 patch.object(devtools, "parse_control", return_value={"fixture": record}), \
+                 patch.object(devtools, "resolve_packages", return_value=["fixture"]), \
+                 patch.object(devtools, "recipe_metadata", return_value={"sources": [], "sourceArchiveStatus": "local"}), \
                  patch.object(devtools, "download", side_effect=write_recipe_archive) as download:
                 lock = devtools.write_lock(
                     local_index,
