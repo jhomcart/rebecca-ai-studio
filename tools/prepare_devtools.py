@@ -177,6 +177,35 @@ def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
     return "lib/libc++_shared.so", data
 
 
+
+def align_app_libcxx(existing_cpp: Path, replacement_data: bytes, runtime_binaries: Iterable[Path], lief: Any) -> None:
+    """Use the exact Termux NDK libc++ after proving Codex's imports remain compatible."""
+    current = lief.parse(str(existing_cpp))
+    replacement = lief.parse(list(replacement_data))
+    if current is None or replacement is None:
+        raise PackagingError("LIEF cannot inspect the current or pinned replacement libc++")
+    current_exports = {symbol.name for symbol in current.dynamic_symbols if symbol.exported and symbol.name}
+    replacement_exports = {symbol.name for symbol in replacement.dynamic_symbols if symbol.exported and symbol.name}
+    required: set[str] = set()
+    for path in runtime_binaries:
+        if not path.is_file():
+            raise PackagingError(f"missing Codex runtime binary during libc++ compatibility check: {path.name}")
+        binary = lief.parse(str(path))
+        if binary is None:
+            raise PackagingError(f"LIEF cannot inspect Codex runtime binary: {path.name}")
+        if "libc++_shared.so" in binary.libraries:
+            required.update(
+                symbol.name for symbol in binary.dynamic_symbols
+                if symbol.imported and symbol.name in current_exports
+            )
+    missing = sorted(required - replacement_exports)
+    if missing:
+        raise PackagingError(f"pinned Termux libc++ is incompatible with Codex runtime imports: {missing}")
+    temporary = existing_cpp.with_name(existing_cpp.name + ".verified")
+    temporary.write_bytes(replacement_data)
+    temporary.replace(existing_cpp)
+
+
 def parse_control(text: str) -> dict[str, dict[str, str]]:
     """Parse Debian control paragraphs without accepting malformed continuations."""
     packages: dict[str, dict[str, str]] = {}
@@ -861,6 +890,12 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
         if termux_cpp_data is None:
             raise PackagingError("selected Termux libc++ package did not provide libc++_shared.so")
         termux_cpp = lief.parse(list(termux_cpp_data))
+        align_app_libcxx(
+            existing_cpp,
+            termux_cpp_data,
+            (NATIVE_DIR / "libcodex.so", NATIVE_DIR / "libcodexmodehostx.so"),
+            lief,
+        )
         app_cpp = lief.parse(str(existing_cpp))
         if termux_cpp is None or app_cpp is None:
             raise PackagingError("LIEF cannot inspect libc++ ABI compatibility")
