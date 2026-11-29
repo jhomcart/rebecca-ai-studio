@@ -175,7 +175,7 @@ def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
     source = sources[0]
     source_url = source.get("url", "")
     match = re.fullmatch(
-        r"https://dl\\.google\\.com/android/repository/android-ndk-r(\\d+)-linux\\.zip",
+        r"https://dl\.google\.com/android/repository/android-ndk-r(\d+)-linux\.zip",
         source_url,
     )
     source_sha256 = source.get("sha256", "")
@@ -335,7 +335,7 @@ def recipe_metadata(package: str, record: dict[str, str], recipe_commit: str) ->
             if quote:
                 if escaped:
                     escaped = False
-                elif character == "\\":
+                elif character == "\":
                     escaped = True
                 elif character == quote:
                     quote = None
@@ -573,7 +573,7 @@ def open_tar(name: str, data: bytes) -> tarfile.TarFile:
 
 def safe_tar_members(archive: tarfile.TarFile) -> Iterable[tarfile.TarInfo]:
     for member in archive:
-        name = member.name.replace("\\", "/")
+        name = member.name.replace("\", "/")
         normalized = posixpath.normpath(name)
         if member.isdir() and normalized in (".", ""):
             yield member
@@ -583,7 +583,7 @@ def safe_tar_members(archive: tarfile.TarFile) -> Iterable[tarfile.TarInfo]:
         if member.islnk() or member.isdev() or member.isfifo():
             raise PackagingError(f"unsupported tar member type: {member.name!r}")
         if member.issym():
-            link = member.linkname.replace("\\", "/")
+            link = member.linkname.replace("\", "/")
             prefix = "data/data/com.termux/files/usr"
             if link.startswith("/"):
                 resolved = posixpath.normpath(link.lstrip("/"))
@@ -882,7 +882,7 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
                     if member.issym():
                         if relative in files or relative in symlinks:
                             raise PackagingError(f"duplicate installed path: {relative}")
-                        link_target = member.linkname.replace("\\", "/")
+                        link_target = member.linkname.replace("\", "/")
                         if link_target.startswith("/"):
                             symlinks[relative] = relative_prefix_path(link_target.lstrip("/"))
                         else:
