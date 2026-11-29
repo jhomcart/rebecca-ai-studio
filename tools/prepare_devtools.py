@@ -102,7 +102,8 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
     failures = []
     for candidate in dict.fromkeys(urls):
         try:
-            with urllib.request.urlopen(candidate, timeout=180) as response, partial.open("wb") as output:
+            request = urllib.request.Request(candidate, headers={"User-Agent": "curl/8.22.0"})
+            with urllib.request.urlopen(request, timeout=180) as response, partial.open("wb") as output:
                 shutil.copyfileobj(response, output)
             if expected_sha256:
                 actual_sha256 = sha256_file(partial)
