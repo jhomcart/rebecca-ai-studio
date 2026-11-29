@@ -41,7 +41,8 @@
     '플로팅 대화 열기':'Abrir conversa flutuante','도움말':'Ajuda'
   };
   const t = (key, args = {}) => {
-    const lang = language();\n    const value = lang === 'ko' ? key : (lang === 'pt-BR' ? (portuguese[key] ?? catalog[key] ?? key) : (catalog[key] ?? key));
+    const lang = language();
+    const value = lang === 'ko' ? key : (lang === 'pt-BR' ? (portuguese[key] ?? catalog[key] ?? key) : (catalog[key] ?? key));
     return value.replace(/\{([a-zA-Z]+)\}/g, (token, name) => Object.hasOwn(args, name) ? String(args[name]) : token);
   };
   const bindings = [];
