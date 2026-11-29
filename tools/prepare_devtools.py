@@ -158,7 +158,7 @@ def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
         raise PackagingError("libc++ must have exactly one pinned NDK source")
     source = sources[0]
     expected_url = "https://dl.google.com/android/repository/android-ndk-r29-linux.zip"
-    expected_path = "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+    expected_path = "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
     if source.get("url") != expected_url or source.get("sha256") != "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf":
         raise PackagingError("libc++ source does not match the pinned Termux NDK r29 recipe")
     archive_path = CACHE_DIR / f"libcxx-ndk-r29-{source['sha256'][:16]}.zip"
