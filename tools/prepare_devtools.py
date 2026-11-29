@@ -45,7 +45,7 @@ GPL2_SHA256 = "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
 TERMUX_PREFIX = b"/data/data/com.termux/files/usr"
 TERMUX_SHELL = TERMUX_PREFIX + b"/bin/sh"
 ANDROID_SHELL = b"/system/bin/sh"
-TARGETS = ("python", "nodejs-lts", "git", "npm", "python-pip", "ca-certificates", "proot")
+# CPython wheels and extension modules may link against libuuid.so even when\n# the selected top-level packages do not declare it in their APT dependency graph.\nTARGETS = ("python", "nodejs-lts", "git", "npm", "python-pip", "ca-certificates", "proot", "libuuid")
 # The Termux proot package contains a 32-bit loader in addition to its ARM64
 # loader.  The APK's arm64-v8a directory cannot execute that binary and this
 # optional runtime deliberately supports an ARM64 Linux rootfs only.
