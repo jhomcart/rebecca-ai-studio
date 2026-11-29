@@ -28,7 +28,7 @@ class DevtoolsPackagingTests(unittest.TestCase):
         self.assertEqual(package["recipeVersion"], "29")
         self.assertEqual(source["url"], "https://dl.google.com/android/repository/android-ndk-r29-linux.zip")
         expected_path = "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
-        payload = b"\\x7fELF" + b"verified-arm64-libcxx"
+        payload = b"\x7fELF" + b"verified-arm64-libcxx"
         with tempfile.TemporaryDirectory() as directory:
             archive_path = Path(directory) / "ndk-r29.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
