@@ -257,23 +257,23 @@
     {
       "architecture": "aarch64",
       "depends": "",
-      "filename": "pool/main/libe/libexpat/libexpat_2.8.4_aarch64.deb",
+      "filename": "pool/main/libe/libexpat/libexpat_2.11.0_aarch64.deb",
       "homepage": "https://libexpat.github.io/",
       "license": "MIT",
       "name": "libexpat",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libexpat/build.sh",
-      "recipeVersion": "2.8.4",
+      "recipe": "https://github.com/termux/termux-packages/blob/9b6dd0d03e051d393334f46df57cdf573df36b87/packages/libexpat/build.sh",
+      "recipeVersion": "2.11.0",
       "recipeVersionMatches": true,
-      "sha256": "71934cf00b404627702034bd1308cb58353dd851d9a2d3ecd9205b4ae6a67a27",
-      "size": 97284,
+      "sha256": "ac744cb7cd047997da4410ca11d356ca9c952aa474b14a0032414d5677e0fbf1",
+      "size": 106144,
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "963250a823c16a498582b4ad82ad0f88926be0769675d3b6956be4d769a1cd8f",
-          "url": "https://github.com/libexpat/libexpat/releases/download/R_2_8_4/expat-2.8.4.tar.bz2"
+          "sha256": "e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777",
+          "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2"
         }
       ],
-      "version": "2.8.4"
+      "version": "2.11.0"
     },
     {
       "architecture": "aarch64",
