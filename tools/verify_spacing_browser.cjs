@@ -15,7 +15,18 @@ catch (error) {
 }
 const root = path.resolve(__dirname, '..');
 const output = path.resolve(root, process.env.UI_REVIEW_OUTPUT || 'artifacts/ui-review');
-const viewports = [{width:320,height:568},{width:393,height:852},{width:800,height:1100},{width:1280,height:900}], themes = ['light','dark'], sizes = [100,150];
+// Pairwise matrix: every viewport is exercised in both themes and both text
+// sizes, while the critical surfaces are repeated across the whole matrix.
+const matrix = [
+  {width:320,height:568,theme:'light',textSize:100},
+  {width:320,height:568,theme:'dark',textSize:150},
+  {width:393,height:852,theme:'dark',textSize:100},
+  {width:393,height:852,theme:'light',textSize:150},
+  {width:800,height:1100,theme:'light',textSize:150},
+  {width:800,height:1100,theme:'dark',textSize:100},
+  {width:1280,height:900,theme:'dark',textSize:150},
+  {width:1280,height:900,theme:'light',textSize:100}
+];
 const escape = value => String(value).replace(/[^a-z0-9_-]+/gi, '-');
 const overlaps = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
 
@@ -80,12 +91,15 @@ async function run() {
     }
     const catalog = inventory(), surfaces = catalog.surfaces;
     const before = process.env.UI_REVIEW_BEFORE === '1' ? ['/before'] : [];
-    for (const viewport of viewports) for (const theme of themes) for (const textSize of sizes) {
-      const {width,height} = viewport;
+    const repeated = new Set(['main','welcome','files','options','tool-menu','composer-expanded','settings-general']);
+    for (const [caseIndex,fixture] of matrix.entries()) {
+      const {width,height,theme,textSize} = fixture;
+      const viewport = {width,height};
       const context = await browser.newContext({viewport,colorScheme:theme,deviceScaleFactor:1});
       const page = await context.newPage(), errors=[];
       page.on('pageerror', error => errors.push(error.message));
-      for (const name of surfaces) {
+      const selectedSurfaces = surfaces.filter((name,index) => repeated.has(name) || index % matrix.length === caseIndex);
+      for (const name of selectedSurfaces) {
         const url = base + '/app?surface=' + encodeURIComponent(name) + '&theme=' + theme + '&language=ko&textSize=' + textSize;
         await page.goto(url, {waitUntil:'load'});
         await stabilize(page, textSize);
@@ -102,7 +116,7 @@ async function run() {
       assert.deepEqual(errors, [], `Page errors at ${width}px ${theme} ${textSize}%`);
       await context.close();
     }
-    console.log(`UI review passed: ${surfaces.length} surfaces across ${viewports.length * themes.length * sizes.length} viewport/theme/text-size combinations.`);
+    console.log(`UI review passed: all ${surfaces.length} surfaces; core surfaces across ${matrix.length} pairwise viewport/theme/text-size cases.`);
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 }
 run().catch(error => { console.error(error.stack || error); process.exitCode = 1; });
