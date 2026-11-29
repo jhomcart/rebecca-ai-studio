@@ -337,7 +337,7 @@ def recipe_metadata(package: str, record: dict[str, str], recipe_commit: str) ->
     # Recipes with a small, explicit shell transformation are pinned here as
     # literal archive URLs. This is parsing, never execution of recipe code.
     if package == "ca-certificates":
-        sources = [{"url": f"https://curl.se/ca/cacert-{version_parts[0].replace('.', '-')}.pem", "sha256": hashes[0]}]
+        sources = [{"url": f"https://curl.se/ca/cacert-{version_parts[0].split(':', 1)[-1].replace('.', '-')}.pem", "sha256": hashes[0]}]
         unresolved = 0
     if package == "libsqlite":
         major, minor, patch = record["Version"].split("-")[0].split(".")
