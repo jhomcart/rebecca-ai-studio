@@ -78,7 +78,7 @@ class PinnedDownloadTests(unittest.TestCase):
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     with devtools.zipfile.ZipFile(destination, "w") as archive:
                         archive.writestr(
-                            "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so",
+                            "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so",
                             data,
                         )
                 with patch.object(devtools, "download", side_effect=write_pinned_archive):
