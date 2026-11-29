@@ -114,9 +114,9 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
       - run: python3 -m pip install -r tools/requirements-devtools.txt
-      - name: Refresh package lock from the Termux MWT mirror
+      - name: Refresh lock from the official Termux index and MWT package mirror
         env:
-          TERMUX_INDEX_URL: https://mirror.mwt.me/termux/main/dists/stable/main/binary-aarch64/Packages
+          TERMUX_INDEX_URL: https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages
           TERMUX_POOL_URL: https://mirror.mwt.me/termux/main/
         run: |
           index="$RUNNER_TEMP/termux-Packages"
