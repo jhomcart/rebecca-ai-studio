@@ -160,6 +160,14 @@ jobs:
       - name: Build and check Android app
         if: ${{ !inputs.apk_only && needs.checks.outputs.tested != 'true' }}
         run: ./gradlew --no-daemon --build-cache assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest assembleRelease testReleaseUnitTest lintRelease
+      - name: Upload isolated debug APK for device testing
+        if: success() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rebecca-ai-studio-debug-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify Android and desktop project transfer interoperability
         if: ${{ !inputs.apk_only && needs.checks.outputs.tested != 'true' }}
         run: |
