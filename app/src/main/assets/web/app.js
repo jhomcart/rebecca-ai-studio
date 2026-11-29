@@ -2183,7 +2183,7 @@
     else if (name === 'voice.state') drawDictation(data);
     else if (name === 'voice.changed') recoverVoiceInput();
     else if (name === 'attachments.picked') acceptPickedAttachments(data, data.draftKey || '');
-    else if (name === 'login.completed') { if (data.success) { login = null; close('login-dialog'); toast(t('ChatGPT 계정을 연결했습니다.')); } else $('login-help').textContent = data.error || t('로그인이 취소되었습니다. 다시 연결해 주세요.'); }
+    else if (name === 'login.completed') { if (data.success) { login = null; close('login-dialog'); toast(t('ChatGPT 계정을 연결했습니다.')); } else { const error = String(data.error || ''); $('login-help').textContent = error.includes('start_login_challenge_failed') ? t('로그인 요청을 시작하지 못했습니다. ChatGPT 보안 설정에서 Codex 기기 코드 로그인을 활성화한 뒤 새 코드를 요청해 주세요.') : (data.error || t('로그인이 취소되었습니다. 다시 연결해 주세요.')); } }
     else if (name === 'terminal.state') renderTerminal(data);
     else if (name === 'terminal.inputError' && data.id === terminalState.id && data.revision > terminalState.revision && terminalState.running && !terminalState.stopping) {
       terminalState.revision = data.revision;
