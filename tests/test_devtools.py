@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 
@@ -20,6 +21,35 @@ spec.loader.exec_module(devtools)
 
 
 class DevtoolsPackagingTests(unittest.TestCase):
+    def test_libcxx_payload_matches_locked_termux_ndk_r29_source(self):
+        lock = json.loads((Path(__file__).parents[1] / "tools" / "devtools-lock.json").read_text())
+        package = next(item for item in lock["packages"] if item["name"] == "libc++")
+        source = package["sources"][0]
+        self.assertEqual(package["recipeVersion"], "29")
+        self.assertEqual(source["url"], "https://dl.google.com/android/repository/android-ndk-r29-linux.zip")
+        expected_path = "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+        payload = b"\\x7fELF" + b"verified-arm64-libcxx"
+        with tempfile.TemporaryDirectory() as directory:
+            archive_path = Path(directory) / "ndk-r29.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr(expected_path, payload)
+            archive_bytes = archive_path.read_bytes()
+            with mock.patch.object(devtools, "CACHE_DIR", Path(directory) / "cache"):
+                with mock.patch.object(
+                    devtools, "download",
+                    side_effect=lambda url, path, digest: (Path(path).parent.mkdir(parents=True, exist_ok=True), Path(path).write_bytes(archive_bytes)),
+                ) as download:
+                    relative, extracted = devtools.libcxx_payload(package)
+            download.assert_called_once_with(source["url"], mock.ANY, source["sha256"])
+            self.assertEqual(relative, "lib/libc++_shared.so")
+            self.assertEqual(extracted, payload)
+
+        wrong_recipe = dict(package)
+        wrong_recipe["sources"] = [{"url": "https://dl.google.com/android/repository/android-ndk-r30-linux.zip",
+                                    "sha256": "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2"}]
+        with self.assertRaisesRegex(devtools.PackagingError, "NDK r29 recipe"):
+            devtools.libcxx_payload(wrong_recipe)
+
     @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("cc"), "requires Linux ELF compiler")
     def test_versioned_dependency_relocation_preserves_abi_and_executes(self):
         lief = devtools.require_lief()
