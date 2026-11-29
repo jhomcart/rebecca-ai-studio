@@ -123,6 +123,29 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
     )
 
 
+def ca_certificates_payload(package: dict[str, Any]) -> tuple[str, bytes]:
+    """Recreate the recipe's sole installed file from its immutable upstream input.
+
+    Termux prunes old .deb files from the live pool. The pinned ca-certificates
+    recipe installs the verified curl CA bundle verbatim at etc/tls/cert.pem,
+    so using that source preserves the exact installed payload without
+    substituting a package version or weakening integrity checks.
+    """
+    sources = package.get("sources", [])
+    if len(sources) != 1:
+        raise PackagingError("ca-certificates must have exactly one pinned source")
+    source = sources[0]
+    url, expected = source.get("url", ""), source.get("sha256", "")
+    if not url.startswith("https://curl.se/ca/") or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise PackagingError("ca-certificates source is not an approved pinned curl CA bundle")
+    source_path = CACHE_DIR / f"ca-certificates-source-{expected}.pem"
+    download(url, source_path, expected)
+    data = source_path.read_bytes()
+    if sha256_bytes(data) != expected:
+        raise PackagingError("ca-certificates source hash changed after download")
+    return "etc/tls/cert.pem", data
+
+
 def parse_control(text: str) -> dict[str, dict[str, str]]:
     """Parse Debian control paragraphs without accepting malformed continuations."""
     packages: dict[str, dict[str, str]] = {}
@@ -723,6 +746,15 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
         files: dict[str, tuple[bytes, str]] = {}
         symlinks: dict[str, str] = {}
         for package in lock["packages"]:
+            if package["name"] == "ca-certificates":
+                # The Termux recipe installs the verified curl bundle verbatim.
+                # Reconstruct this one-file payload from the pinned source when
+                # the historical .deb has been pruned from public mirrors.
+                relative, data = ca_certificates_payload(package)
+                if relative in files and files[relative][0] != data:
+                    raise PackagingError(f"conflicting files from packages: {relative}")
+                files[relative] = (data, package["name"])
+                continue
             # Debian filenames may contain an epoch colon, which is illegal on
             # Windows. The archive hash is a safe, unambiguous cache key.
             deb = CACHE_DIR / f"{package['name']}-{package['sha256'][:16]}.deb"
@@ -907,7 +939,16 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
             },
             "pythonVersion": next(p["version"] for p in lock["packages"] if p["name"] == "python").split("-")[0],
             "packageIndex": lock["index"], "termuxPackagesRecipeCommit": lock["termuxPackagesRecipeCommit"],
-            "packages": lock["packages"],
+            "packages": [
+                {
+                    **package,
+                    **(
+                        {"payloadSource": {"type": "termux-recipe-source", **package["sources"][0]}}
+                        if package["name"] == "ca-certificates" else {}
+                    ),
+                }
+                for package in lock["packages"]
+            ],
             "licenseNotices": license_notices,
             "payload": {"file": "payload.zip", "sha256": sha256_file(payload_zip), "size": payload_zip.stat().st_size},
             "nativeFiles": native_manifest, "appOwnedNative": {"libc++_shared.so": {"sha256": sha256_file(existing_cpp), "termuxRequiredSymbols": len(cpp_required)}},
