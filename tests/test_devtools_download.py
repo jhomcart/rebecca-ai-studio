@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import io
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -93,3 +94,56 @@ class PinnedDownloadTests(unittest.TestCase):
         package = {"name": "libc++", "sources": [{"url": "https://example.com/ndk.zip", "sha256": "0" * 64}]}
         with self.assertRaisesRegex(devtools.PackagingError, "pinned Termux NDK r29 recipe"):
             devtools.libcxx_payload(package)
+
+    def test_align_app_libcxx_uses_pinned_termux_runtime_when_codex_compatible(self):
+        required = "_ZNSt6__ndk113__hash_memoryEPKvm"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app_cpp = root / "libc++_shared.so"
+            codex = root / "libcodex.so"
+            host = root / "libcodexmodehostx.so"
+            app_cpp.write_bytes(b"old")
+            codex.write_bytes(b"runtime")
+            host.write_bytes(b"host")
+            current = SimpleNamespace(dynamic_symbols=[SimpleNamespace(name=required, exported=True)], libraries=[])
+            replacement = SimpleNamespace(dynamic_symbols=[SimpleNamespace(name=required, exported=True)], libraries=[])
+            runtime = SimpleNamespace(
+                dynamic_symbols=[SimpleNamespace(name=required, imported=True)],
+                libraries=["libc++_shared.so"],
+            )
+            def parse(value):
+                if isinstance(value, list):
+                    return replacement
+                if value == str(app_cpp):
+                    return current
+                return runtime
+            fake_lief = SimpleNamespace(parse=parse)
+            devtools.align_app_libcxx(app_cpp, b"new-pinned-runtime", (codex, host), fake_lief)
+            self.assertEqual(app_cpp.read_bytes(), b"new-pinned-runtime")
+
+    def test_align_app_libcxx_rejects_incompatible_codex_runtime_without_replacing(self):
+        required = "_ZNSt6__ndk113__hash_memoryEPKvm"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app_cpp = root / "libc++_shared.so"
+            codex = root / "libcodex.so"
+            host = root / "libcodexmodehostx.so"
+            app_cpp.write_bytes(b"old")
+            codex.write_bytes(b"runtime")
+            host.write_bytes(b"host")
+            current = SimpleNamespace(dynamic_symbols=[SimpleNamespace(name=required, exported=True)], libraries=[])
+            replacement = SimpleNamespace(dynamic_symbols=[], libraries=[])
+            runtime = SimpleNamespace(
+                dynamic_symbols=[SimpleNamespace(name=required, imported=True)],
+                libraries=["libc++_shared.so"],
+            )
+            def parse(value):
+                if isinstance(value, list):
+                    return replacement
+                if value == str(app_cpp):
+                    return current
+                return runtime
+            fake_lief = SimpleNamespace(parse=parse)
+            with self.assertRaisesRegex(devtools.PackagingError, "incompatible with Codex runtime imports"):
+                devtools.align_app_libcxx(app_cpp, b"new-pinned-runtime", (codex, host), fake_lief)
+            self.assertEqual(app_cpp.read_bytes(), b"old")
