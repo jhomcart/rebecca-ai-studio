@@ -5,7 +5,7 @@ const path = require('node:path');
 const {JSDOM} = require('jsdom');
 
 test('Brazilian Portuguese translates core interface labels and falls back safely', () => {
-  const dom = new JSDOM('<!doctype html><html><body><button>새 대화</button><span>설정</span><span>프로젝트 관리</span></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><body><button>새 대화</button><span>설정</span><span>추론 설정 정보 없음</span></body></html>', {
     url:'https://appassets.androidplatform.net/index.html',
     runScripts:'outside-only'
   });
