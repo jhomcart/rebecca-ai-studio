@@ -139,7 +139,7 @@ class DevtoolsPackagingTests(unittest.TestCase):
         self.assertEqual(resolved, ["libthree", "libtwo", "nodejs-lts", "npm"])
         self.assertNotIn("nodejs", resolved)
 
-    def test_proot_uses_only_its_termux_runtime_dependencies(self):
+    def test_python_runtime_explicitly_bundles_libuuid_native_dependency(self):\n        self.assertIn("libuuid", devtools.TARGETS)\n        index = {"libuuid": {}}\n        self.assertEqual(devtools.resolve_packages(index, ("libuuid",)), ["libuuid"])\n\n    def test_proot_uses_only_its_termux_runtime_dependencies(self):
         index = {
             "proot": {"Depends": "libandroid-shmem, libtalloc"},
             "libandroid-shmem": {}, "libtalloc": {},
