@@ -20,8 +20,9 @@ public class CodexHomeTest {
         context = RuntimeEnvironment.getApplication();
         remove(new File(context.getFilesDir(), ".codex")); remove(new File(context.getFilesDir(), "codex"));
         context.getSharedPreferences("codex-home-migration", 0).edit().clear().commit();
+        context.getSharedPreferences("rebecca-defaults", 0).edit().clear().commit();
     }
-    @After public void after() { remove(new File(context.getFilesDir(), ".codex")); remove(new File(context.getFilesDir(), "codex")); context.getSharedPreferences("codex-home-migration", 0).edit().clear().commit(); }
+    @After public void after() { remove(new File(context.getFilesDir(), ".codex")); remove(new File(context.getFilesDir(), "codex")); context.getSharedPreferences("codex-home-migration", 0).edit().clear().commit(); context.getSharedPreferences("rebecca-defaults", 0).edit().clear().commit(); }
     private static void write(File file, String value) throws Exception {
         File parent = file.getParentFile(); if (!parent.isDirectory() && !parent.mkdirs()) throw new IOException("test setup failed");
         Files.write(file.toPath(), value.getBytes(StandardCharsets.UTF_8));
@@ -31,13 +32,31 @@ public class CodexHomeTest {
         File[] children = value.listFiles(); if (children != null) for (File child : children) remove(child);
         value.delete();
     }
+    @Test public void firstLaunchSeedsRebeccaInstructionsAndPreservesUserEdits() throws Exception {
+        CodexHome home = CodexHome.open(context);
+        File instructions = new File(home.root(), "AGENTS.md");
+        String seeded = read(instructions);
+        assertTrue(seeded.contains("Rebecca Sousa"));
+        assertTrue(seeded.contains("Brazilian Portuguese"));
+        write(instructions, "My own instructions");
+        CodexHome.open(context);
+        assertEquals("My own instructions", read(instructions));
+    }
+    @Test public void existingUserInstructionsAreNeverOverwrittenByFirstRunSeeding() throws Exception {
+        File instructions = new File(new File(context.getFilesDir(), ".codex"), "AGENTS.md");
+        write(instructions, "Keep my existing instructions");
+        CodexHome.open(context);
+        assertEquals("Keep my existing instructions", read(instructions));
+    }
     @Test public void migrationCopiesMissingLegacyStateWithoutOverwritingOrResurrectingIt() throws Exception {
         File legacy = new File(context.getFilesDir(), "codex");
         write(new File(legacy, "config.toml"), "model = \"legacy\"");
+        write(new File(legacy, "AGENTS.md"), "Legacy user instructions");
         write(new File(legacy, "auth.json"), "secret-preserved");
         write(new File(legacy, "skills/review/SKILL.md"), "# review");
         CodexHome home = CodexHome.open(context);
         assertEquals("model = \"legacy\"", read(new File(home.root(), "config.toml")));
+        assertEquals("Legacy user instructions", read(new File(home.root(), "AGENTS.md")));
         assertEquals("# review", read(new File(home.root(), "skills/review/SKILL.md")));
         assertEquals("secret-preserved", read(new File(legacy, "auth.json")));
         Files.delete(new File(home.root(), "auth.json").toPath());
