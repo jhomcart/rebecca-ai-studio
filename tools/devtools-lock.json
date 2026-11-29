@@ -72,23 +72,23 @@
     {
       "architecture": "aarch64",
       "depends": "libcurl, libexpat, libiconv, less, openssl, pcre2, zlib",
-      "filename": "pool/main/g/git/git_2.55.0_aarch64.deb",
+      "filename": "pool/main/g/git/git_2.56.0_aarch64.deb",
       "homepage": "https://git-scm.com/",
       "license": "GPL-2.0",
       "name": "git",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/git/build.sh",
-      "recipeVersion": "2.55.0",
+      "recipe": "https://github.com/termux/termux-packages/blob/0cf3093fae6257ca7b67430061f8b704e0d1c924/packages/git/build.sh",
+      "recipeVersion": "2.56.0",
       "recipeVersionMatches": true,
-      "sha256": "21b16fa06837e5bf94ad257da532c40eb049c120d21f6cb60a6411c0bcee7197",
-      "size": 4486868,
+      "sha256": "dcdd22c5fdf7bdb5b825a03a17441d43858ed8515fea57fbb37eb42e733ca82f",
+      "size": 4541040,
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "457fdb04dc8728e007d4688695e6912e6f680727920f2a40bf11eacc17505357",
-          "url": "https://mirrors.kernel.org/pub/software/scm/git/git-2.55.0.tar.xz"
+          "url": "https://mirrors.kernel.org/pub/software/scm/git/git-2.56.0.tar.xz",
+          "sha256": "26c56c296b38c0695b26fa95f475f1d01704d2d38e73465ca30b0b2f5dc789d3"
         }
       ],
-      "version": "2.55.0"
+      "version": "2.56.0"
     },
     {
       "architecture": "aarch64",
