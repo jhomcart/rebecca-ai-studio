@@ -518,8 +518,12 @@ def safe_tar_members(archive: tarfile.TarFile) -> Iterable[tarfile.TarInfo]:
             raise PackagingError(f"unsupported tar member type: {member.name!r}")
         if member.issym():
             link = member.linkname.replace("\\", "/")
-            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(normalized), link))
-            if link.startswith("/") or resolved.startswith("../"):
+            prefix = "data/data/com.termux/files/usr"
+            if link.startswith("/"):
+                resolved = posixpath.normpath(link.lstrip("/"))
+            else:
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(normalized), link))
+            if resolved != prefix and not resolved.startswith(prefix + "/"):
                 raise PackagingError(f"unsafe tar symlink: {member.name!r}")
         elif not (member.isfile() or member.isdir()):
             raise PackagingError(f"unsupported tar member type: {member.name!r}")
@@ -809,7 +813,11 @@ def prepare(lock: dict[str, Any] | None = None) -> dict[str, Any]:
                     if member.issym():
                         if relative in files or relative in symlinks:
                             raise PackagingError(f"duplicate installed path: {relative}")
-                        symlinks[relative] = posixpath.normpath(posixpath.join(posixpath.dirname(relative), member.linkname))
+                        link_target = member.linkname.replace("\\", "/")
+                        if link_target.startswith("/"):
+                            symlinks[relative] = relative_prefix_path(link_target.lstrip("/"))
+                        else:
+                            symlinks[relative] = posixpath.normpath(posixpath.join(posixpath.dirname(relative), link_target))
                         continue
                     stream = archive.extractfile(member)
                     if stream is None:
