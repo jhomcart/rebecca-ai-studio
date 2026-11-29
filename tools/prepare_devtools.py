@@ -95,6 +95,8 @@ def download(url: str, destination: Path, expected_sha256: str | None = None) ->
             "https://termux.librehat.com/apt/termux-main/",
             "https://ro.mirror.flokinet.net/termux/termux-main/",
             "https://mirror.mwt.me/termux/main/",
+            "https://fast-mirror.isrc.ac.cn/termux/termux-main/",
+            "https://mirrors.ravidwivedi.in/termux/termux-main/",
         )
         urls.extend(base + relative_path for base in mirror_bases)
     failures = []
