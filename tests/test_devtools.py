@@ -147,7 +147,7 @@ class DevtoolsPackagingTests(unittest.TestCase):
     def test_libuuid_uses_util_linux_parent_recipe(self):
         with mock.patch.object(devtools.urllib.request, "urlopen") as urlopen:
             response = mock.MagicMock()
-            response.__enter__.return_value.read.return_value = b"TERMUX_PKG_VERSION=2.42\\nTERMUX_PKG_SRCURL=https://example.com/util-linux-$TERMUX_PKG_VERSION.tar.xz\\nTERMUX_PKG_SHA256=" + b"a" * 64
+            response.__enter__.return_value.read.return_value = b"TERMUX_PKG_VERSION=2.42\nTERMUX_PKG_SRCURL=https://example.com/util-linux-$TERMUX_PKG_VERSION.tar.xz\nTERMUX_PKG_SHA256=" + b"a" * 64
             urlopen.return_value = response
             metadata = devtools.recipe_metadata("libuuid", {"Version": "2.42-1", "Homepage": "https://example.com"}, "a" * 40)
         self.assertIn("/packages/util-linux/build.sh", metadata["recipe"])
