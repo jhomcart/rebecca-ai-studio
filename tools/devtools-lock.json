@@ -30,23 +30,22 @@
     {
       "architecture": "all",
       "depends": "",
-      "filename": "pool/main/c/ca-certificates/ca-certificates_1:2026.08.13_all.deb",
+      "filename": "pool/main/c/ca-certificates/ca-certificates_1:2026.11.05-1_all.deb",
       "homepage": "https://curl.se/docs/caextract.html",
       "license": "MPL-2.0",
       "name": "ca-certificates",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/ca-certificates/build.sh",
-      "recipeVersion": "1:2026.08.13",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/ca-certificates/build.sh",
+      "recipeVersion": "1:2026.11.05",
       "recipeVersionMatches": true,
-      "sha256": "8e894fb885da738b4ca9a7932703e414d730fa32e78aba33046a747822547d5a",
-      "size": 105404,
+      "sha256": "12fc350fc5ad638338b06b04835bce897615f8c93f96d30ac396cdb39b850c6b",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9",
-          "url": "https://curl.se/ca/cacert-2026-08-13.pem"
+          "url": "https://curl.se/ca/cacert-2026-11-05.pem",
+          "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
         }
       ],
-      "version": "1:2026.08.13"
+      "version": "1:2026.11.05-1"
     },
     {
       "architecture": "aarch64",
@@ -238,23 +237,22 @@
     {
       "architecture": "aarch64",
       "depends": "libnghttp2, libnghttp3, libngtcp2, libssh2, openssl (>= 1:3.2.1-1), zlib",
-      "filename": "pool/main/libc/libcurl/libcurl_8.22.0_aarch64.deb",
+      "filename": "pool/main/libc/libcurl/libcurl_8.23.0_aarch64.deb",
       "homepage": "https://curl.se/",
       "license": "MIT",
       "name": "libcurl",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libcurl/build.sh",
-      "recipeVersion": "8.22.0",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/libcurl/build.sh",
+      "recipeVersion": "8.23.0",
       "recipeVersionMatches": true,
-      "sha256": "e780d925d977c32a3cfe6a2c7d340f0726618786deee98b0cb8b601efb93a8c9",
-      "size": 1032924,
+      "sha256": "2011bb9709261bb3d5ecaa6672faa333be14cf48ad4af37031e3e365309557ac",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7",
-          "url": "https://github.com/curl/curl/releases/download/curl-8_22_0/curl-8.22.0.tar.xz"
+          "url": "https://github.com/curl/curl/releases/download/curl-8_23_0/curl-8.23.0.tar.xz",
+          "sha256": "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5"
         }
       ],
-      "version": "8.22.0"
+      "version": "8.23.0"
     },
     {
       "architecture": "aarch64",
@@ -364,65 +362,62 @@
     {
       "architecture": "aarch64",
       "depends": "",
-      "filename": "pool/main/libn/libnghttp2/libnghttp2_1.70.0_aarch64.deb",
+      "filename": "pool/main/libn/libnghttp2/libnghttp2_1.71.0_aarch64.deb",
       "homepage": "https://nghttp2.org/",
       "license": "MIT",
       "name": "libnghttp2",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libnghttp2/build.sh",
-      "recipeVersion": "1.70.0",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/libnghttp2/build.sh",
+      "recipeVersion": "1.71.0",
       "recipeVersionMatches": true,
-      "sha256": "ab2e0a3408fe4934ffdf774bd5049a265db2e6db62dcb651baecbecfb81e3f0b",
-      "size": 95924,
+      "sha256": "ae33e7b21e0636be8686b9b13a20e31267f047f69cb26b4befd70c9a9bae221e",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "e05cb1388eaca3830aded4ccf20044b6e1ac1a61411dcca11b0437c4285c8bc2",
-          "url": "https://github.com/nghttp2/nghttp2/releases/download/v1.70.0/nghttp2-1.70.0.tar.xz"
+          "url": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz",
+          "sha256": "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116"
         }
       ],
-      "version": "1.70.0"
+      "version": "1.71.0"
     },
     {
       "architecture": "aarch64",
       "depends": "",
-      "filename": "pool/main/libn/libnghttp3/libnghttp3_1.18.0_aarch64.deb",
+      "filename": "pool/main/libn/libnghttp3/libnghttp3_1.19.0_aarch64.deb",
       "homepage": "https://nghttp2.org/nghttp3/",
       "license": "MIT",
       "name": "libnghttp3",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libnghttp3/build.sh",
-      "recipeVersion": "1.18.0",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/libnghttp3/build.sh",
+      "recipeVersion": "1.19.0",
       "recipeVersionMatches": true,
-      "sha256": "0be2ee96def3608afaf24eb0b4b55f3484a37c95ea21bb1d6d85c7d543467603",
-      "size": 69668,
+      "sha256": "8bb6fa31f9281cd48047ec9a571cadf153538f5b38f0203ad7a4e221344b14a6",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "aad782c23d3f01bd4bb52c8bac7a553b631ef8115fd1612703df6183449fef19",
-          "url": "https://github.com/ngtcp2/nghttp3/releases/download/v1.18.0/nghttp3-1.18.0.tar.xz"
+          "url": "https://github.com/ngtcp2/nghttp3/releases/download/v1.19.0/nghttp3-1.19.0.tar.xz",
+          "sha256": "228e17f5cc3d4de7bfced9912bd09de30e7f45741cc47503cf88d3fa9209e155"
         }
       ],
-      "version": "1.18.0"
+      "version": "1.19.0"
     },
     {
       "architecture": "aarch64",
       "depends": "openssl",
-      "filename": "pool/main/libn/libngtcp2/libngtcp2_1.25.0_aarch64.deb",
+      "filename": "pool/main/libn/libngtcp2/libngtcp2_1.26.0_aarch64.deb",
       "homepage": "https://github.com/ngtcp2/ngtcp2",
       "license": "MIT",
       "name": "libngtcp2",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/libngtcp2/build.sh",
-      "recipeVersion": "1.25.0",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/libngtcp2/build.sh",
+      "recipeVersion": "1.26.0",
       "recipeVersionMatches": true,
-      "sha256": "f471bad7f4329b6b0b4aedf124e0a23a35f6ac99bfbae73304136f8bfd570fc3",
-      "size": 174068,
+      "sha256": "8225ecde58104ef5aa234fa54a1bea5051a8a9ef2937e5ba996b3e8dda68c8eb",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "1c0843076528a87b65e9a9d455100941f4cb65d44f96c5da6ae56df146043955",
-          "url": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.25.0/ngtcp2-1.25.0.tar.gz"
+          "url": "https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.gz",
+          "sha256": "85174d674e7f8fd911a827c6e483fd417b21b1f54d7853dac464cee446c8d35f"
         }
       ],
-      "version": "1.25.0"
+      "version": "1.26.0"
     },
     {
       "architecture": "aarch64",
@@ -614,23 +609,22 @@
     {
       "architecture": "aarch64",
       "depends": "ca-certificates, zlib",
-      "filename": "pool/main/o/openssl/openssl_1:3.6.3_aarch64.deb",
+      "filename": "pool/main/o/openssl/openssl_1:3.6.5_aarch64.deb",
       "homepage": "https://www.openssl.org/",
       "license": "Apache-2.0",
       "name": "openssl",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/openssl/build.sh",
-      "recipeVersion": "1:3.6.3",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/openssl/build.sh",
+      "recipeVersion": "1:3.6.5",
       "recipeVersionMatches": true,
-      "sha256": "86760e9ce736f463236f2c15b1eb3a3fdcfc5778d0fd7077a917448dcc90f3aa",
-      "size": 2478376,
+      "sha256": "a2fb7856875e63ef6b90442752e05974813372c3ca86d2513a78ea43c67a0f8b",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1",
-          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz"
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz",
+          "sha256": "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98"
         }
       ],
-      "version": "1:3.6.3"
+      "version": "1:3.6.5"
     },
     {
       "architecture": "aarch64",
@@ -800,23 +794,22 @@
     {
       "architecture": "aarch64",
       "depends": "",
-      "filename": "pool/main/z/zlib/zlib_1.3.2_aarch64.deb",
+      "filename": "pool/main/z/zlib/zlib_1.4_aarch64.deb",
       "homepage": "https://www.zlib.net/",
       "license": "ZLIB",
       "name": "zlib",
-      "recipe": "https://github.com/termux/termux-packages/blob/40a00dd69107b62d7c9cc71109b3c8fab9802b07/packages/zlib/build.sh",
-      "recipeVersion": "1.3.2",
+      "recipe": "https://github.com/termux/termux-packages/blob/d838936a05e96626d8a21294b6795f0ee4ac04af/packages/zlib/build.sh",
+      "recipeVersion": "1.4",
       "recipeVersionMatches": true,
-      "sha256": "75e7d0af17fcc3b40004309fdc00a1ddb9ae08346dce5e269902c34ac3966ac9",
-      "size": 62840,
+      "sha256": "e3027565ae50bcd8ba5113c988b589754ae192c9cc3e6afbe3e4ed7c06b2598e",
       "sourceArchiveStatus": "complete",
       "sources": [
         {
-          "sha256": "d7a0654783a4da529d1bb793b7ad9c3318020af77667bcae35f95d0e42a792f3",
-          "url": "https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.xz"
+          "url": "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz",
+          "sha256": "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
         }
       ],
-      "version": "1.3.2"
+      "version": "1.4"
     },
     {
       "architecture": "aarch64",
@@ -855,5 +848,5 @@
     "ca-certificates",
     "proot"
   ],
-  "termuxPackagesRecipeCommit": "40a00dd69107b62d7c9cc71109b3c8fab9802b07"
+  "termuxPackagesRecipeCommit": "d838936a05e96626d8a21294b6795f0ee4ac04af"
 }
