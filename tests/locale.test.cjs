@@ -12,7 +12,7 @@ test('Brazilian Portuguese translates core interface labels and falls back safel
   dom.window.MobileCodexEnglish = {
     '새 대화':'New chat',
     '설정':'Settings',
-    '프로젝트 관리':'Manage projects'
+    '추론 설정 정보 없음':'No reasoning settings'
   };
   dom.window.Native = {locale:() => JSON.stringify({choice:'pt-BR',systemLanguage:'pt-BR'})};
   const source = fs.readFileSync(path.join(__dirname,'../app/src/main/assets/web/locale.js'),'utf8');
@@ -20,7 +20,7 @@ test('Brazilian Portuguese translates core interface labels and falls back safel
   assert.equal(dom.window.document.documentElement.lang,'pt-BR');
   assert.equal(dom.window.document.querySelector('button').textContent,'Nova conversa');
   assert.equal(dom.window.MobileCodexLocale.t('설정'),'Configurações');
-  assert.equal(dom.window.MobileCodexLocale.t('프로젝트 관리'),'Manage projects');
+  assert.equal(dom.window.MobileCodexLocale.t('추론 설정 정보 없음'),'No reasoning settings');
   dom.window.close();
 });
 
