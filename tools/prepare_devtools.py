@@ -435,10 +435,20 @@ def git_head(url: str = "https://github.com/termux/termux-packages.git") -> str:
     return commit
 
 
-def write_lock(index_path: Path | None, recipe_commit: str | None) -> dict[str, Any]:
-    cache_index = index_path or (ROOT / ".runtime-cache" / "termux-Packages")
-    download(INDEX_URL, cache_index)
-    raw_index = cache_index.read_bytes()
+def write_lock(
+    index_path: Path | None,
+    recipe_commit: str | None,
+    index_url: str = INDEX_URL,
+    pool_url: str = POOL_URL,
+) -> dict[str, Any]:
+    if index_path is not None:
+        if not index_path.is_file():
+            raise PackagingError(f"local Packages index does not exist: {index_path}")
+        raw_index = index_path.read_bytes()
+    else:
+        cache_index = ROOT / ".runtime-cache" / "termux-Packages"
+        download(index_url, cache_index)
+        raw_index = cache_index.read_bytes()
     index = parse_control(raw_index.decode("utf-8"))
     recipe_commit = recipe_commit or git_head()
     recipe_archive_url = f"https://codeload.github.com/termux/termux-packages/tar.gz/{recipe_commit}"
@@ -463,8 +473,8 @@ def write_lock(index_path: Path | None, recipe_commit: str | None) -> dict[str, 
         "schema": 1,
         "architecture": "aarch64",
         "targets": list(TARGETS),
-        "index": {"url": INDEX_URL, "sha256": sha256_bytes(raw_index)},
-        "poolUrl": POOL_URL,
+        "index": {"url": index_url, "sha256": sha256_bytes(raw_index)},
+        "poolUrl": pool_url,
         "termuxPackagesRecipeCommit": recipe_commit,
         "recipeArchive": {
             "url": recipe_archive_url,
@@ -1100,12 +1110,14 @@ def verify_output() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-lock", action="store_true", help="freeze current official aarch64 Packages metadata")
-    parser.add_argument("--index", type=Path, help="local Packages index, for reproducible lock tests")
+    parser.add_argument("--index", type=Path, help="local Packages index, for reproducible lock generation")
+    parser.add_argument("--index-url", default=INDEX_URL, help="aarch64 Packages index URL")
+    parser.add_argument("--pool-url", default=POOL_URL, help="Termux pool base URL corresponding to the index")
     parser.add_argument("--recipe-commit", help="pinned termux-packages recipe commit used in lock")
     parser.add_argument("--verify", action="store_true", help="verify an already prepared output")
     args = parser.parse_args()
     if args.write_lock:
-        lock = write_lock(args.index, args.recipe_commit)
+        lock = write_lock(args.index, args.recipe_commit, args.index_url, args.pool_url)
         print(f"Wrote {LOCK_PATH} with {len(lock['packages'])} packages")
     elif args.verify:
         verify_output()
