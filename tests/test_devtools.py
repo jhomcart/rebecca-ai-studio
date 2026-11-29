@@ -21,7 +21,7 @@ spec.loader.exec_module(devtools)
 
 
 class DevtoolsPackagingTests(unittest.TestCase):
-    def test_libcxx_payload_matches_locked_termux_ndk_r30_source(self):
+    def test_libcxx_payload_matches_locked_termux_ndk_r29_source(self):
         lock = json.loads((Path(__file__).parents[1] / "tools" / "devtools-lock.json").read_text())
         package = next(item for item in lock["packages"] if item["name"] == "libc++")
         source = package["sources"][0]
