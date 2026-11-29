@@ -144,7 +144,7 @@ class PinnedDownloadTests(unittest.TestCase):
 
     def test_libcxx_rejects_unpinned_ndk_source(self):
         package = {"name": "libc++", "sources": [{"url": "https://example.com/ndk.zip", "sha256": "0" * 64}]}
-        with self.assertRaisesRegex(devtools.PackagingError, "pinned Termux NDK r29 recipe"):
+        with self.assertRaisesRegex(devtools.PackagingError, "official Android NDK archive"):
             devtools.libcxx_payload(package)
 
     def test_align_app_libcxx_uses_pinned_termux_runtime_when_codex_compatible(self):
