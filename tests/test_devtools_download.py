@@ -80,7 +80,7 @@ class PinnedDownloadTests(unittest.TestCase):
             devtools.ca_certificates_payload(package)
 
     def test_libcxx_payload_extracts_only_recipe_pinned_ndk_library(self):
-        data = b"\\x7fELF" + b"fixture"
+        data = b"\x7fELF" + b"fixture"
         package = {
             "name": "libc++",
             "sources": [{
