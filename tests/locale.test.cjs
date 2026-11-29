@@ -5,14 +5,14 @@ const path = require('node:path');
 const {JSDOM} = require('jsdom');
 
 test('Brazilian Portuguese translates core interface labels and falls back safely', () => {
-  const dom = new JSDOM('<!doctype html><html><body><button>새 대화</button><span>설정</span><span>추론 설정 정보 없음</span></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><body><button>새 대화</button><span>설정</span><span>테스트 미번역 키</span></body></html>', {
     url:'https://appassets.androidplatform.net/index.html',
     runScripts:'outside-only'
   });
   dom.window.MobileCodexEnglish = {
     '새 대화':'New chat',
     '설정':'Settings',
-    '추론 설정 정보 없음':'No reasoning settings'
+    '추론 설정 정보 없음':'Untranslated test key'
   };
   dom.window.Native = {locale:() => JSON.stringify({choice:'pt-BR',systemLanguage:'pt-BR'})};
   const source = fs.readFileSync(path.join(__dirname,'../app/src/main/assets/web/locale.js'),'utf8');
