@@ -52,6 +52,39 @@ class PinnedDownloadTests(unittest.TestCase):
             self.assertFalse(dest.exists())
             self.assertFalse(dest.with_suffix('.deb.partial').exists())
 
+    def test_configured_mwt_pool_falls_back_to_official_pool_and_checks_size(self):
+        data = b"pinned mirror bytes"
+        url = "https://mirror.mwt.me/termux/main/pool/input.deb"
+        pool = "https://mirror.mwt.me/termux/main/"
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "input.deb"
+            with patch.object(
+                devtools.urllib.request,
+                "urlopen",
+                side_effect=[
+                    urllib.error.HTTPError(url, 404, "missing", {}, None),
+                    io.BytesIO(data),
+                ],
+            ) as request:
+                devtools.download(url, dest, hashlib.sha256(data).hexdigest(), len(data), pool)
+            self.assertEqual(dest.read_bytes(), data)
+            self.assertIn("packages.termux.dev", request.call_args_list[1].args[0].full_url)
+
+    def test_download_rejects_wrong_published_size_even_when_hash_matches(self):
+        data = b"valid bytes but wrong declared size"
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "input.deb"
+            with patch.object(devtools.urllib.request, "urlopen", return_value=io.BytesIO(data)):
+                with self.assertRaisesRegex(devtools.PackagingError, "size mismatch"):
+                    devtools.download(
+                        "https://example.test/input.deb",
+                        dest,
+                        hashlib.sha256(data).hexdigest(),
+                        len(data) + 1,
+                    )
+            self.assertFalse(dest.exists())
+            self.assertFalse(dest.with_suffix(".deb.partial").exists())
+
     def test_ca_certificates_payload_uses_recipe_pinned_source(self):
         data = b"-----BEGIN CERTIFICATE-----\nfixture\n"
         digest = hashlib.sha256(data).hexdigest()
