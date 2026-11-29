@@ -165,3 +165,45 @@ class PinnedDownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(devtools.PackagingError, "incompatible with Codex runtime imports"):
                 devtools.align_app_libcxx(app_cpp, b"new-pinned-runtime", (codex, host), fake_lief)
             self.assertEqual(app_cpp.read_bytes(), b"old")
+
+
+    def test_write_lock_uses_local_index_and_configured_mirror_urls(self):
+        raw_index = b"Package: fixture\\nVersion: 1\\n"
+        record = {
+            "Architecture": "all",
+            "Version": "1",
+            "Filename": "pool/main/f/fixture/fixture_1_all.deb",
+            "SHA256": "a" * 64,
+            "Size": "123",
+        }
+        mirror_index = "https://mirror.example/termux/main/dists/stable/main/binary-aarch64/Packages"
+        mirror_pool = "https://mirror.example/termux/main/"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            local_index = root / "Packages"
+            local_index.write_bytes(raw_index)
+            output_lock = root / "devtools-lock.json"
+
+            def write_recipe_archive(url, destination, expected_sha256=None):
+                self.assertIn("termux-packages/tar.gz/", url)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(b"pinned recipe archive")
+
+            with patch.object(devtools, "LOCK_PATH", output_lock), \\
+                 patch.object(devtools, "parse_control", return_value={"fixture": record}), \\
+                 patch.object(devtools, "resolve_packages", return_value=["fixture"]), \\
+                 patch.object(devtools, "recipe_metadata", return_value={"sources": [], "sourceArchiveStatus": "local"}), \\
+                 patch.object(devtools, "download", side_effect=write_recipe_archive) as download:
+                lock = devtools.write_lock(
+                    local_index,
+                    "b" * 40,
+                    index_url=mirror_index,
+                    pool_url=mirror_pool,
+                )
+
+            self.assertEqual(download.call_count, 1)
+            self.assertEqual(lock["index"]["url"], mirror_index)
+            self.assertEqual(lock["index"]["sha256"], hashlib.sha256(raw_index).hexdigest())
+            self.assertEqual(lock["poolUrl"], mirror_pool)
+            self.assertEqual(lock["packages"][0]["sha256"], "a" * 64)
+            self.assertEqual(json.loads(output_lock.read_text())["poolUrl"], mirror_pool)
