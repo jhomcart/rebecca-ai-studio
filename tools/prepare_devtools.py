@@ -171,7 +171,7 @@ def libcxx_payload(package: dict[str, Any]) -> tuple[str, bytes]:
             data = archive.read(matches[0])
     except (zipfile.BadZipFile, KeyError) as error:
         raise PackagingError(f"cannot read pinned NDK libc++ payload: {error}") from error
-    if not data.startswith(b"\\x7fELF"):
+    if not data.startswith(b"\x7fELF"):
         raise PackagingError("pinned NDK libc++ payload is not an ELF shared library")
     return "lib/libc++_shared.so", data
 
