@@ -44,6 +44,7 @@ final class SafSnapshotImporter {
             if (entries.put(path, new Entry(path, sha, mode)) != null) throw new IOException("Duplicate manifest path: " + path);
         }
         if (entries.isEmpty()) throw new IOException("Snapshot manifest is empty");
+        if (entries.size() > 5000) throw new IOException("Snapshot manifest exceeds 5,000 files");
         for (String path : entries.keySet()) {
             String parent = WorkspacePath.parent(path);
             while (!parent.isEmpty()) {
@@ -59,6 +60,8 @@ final class SafSnapshotImporter {
         Entry entry = entries.get(path);
         if (entry == null) throw new IOException("File is not in the approved snapshot: " + path);
         if (written.contains(path)) throw new IOException("File was already imported: " + path);
+        if (base64 == null || base64.length() > ((MAX_FILE_BYTES + 2) / 3) * 4 + 16)
+            throw new IOException("Encoded file exceeds the import limit: " + path);
         byte[] bytes;
         try { bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT); }
         catch (IllegalArgumentException e) { throw new IOException("Invalid Base64 file content: " + path, e); }
@@ -85,6 +88,7 @@ final class SafSnapshotImporter {
 
     synchronized JSONObject finish() throws Exception {
         if (written.size() != entries.size()) throw new IOException("Snapshot incomplete: " + written.size() + "/" + entries.size());
+        verifyExactContents();
         for (Entry entry : entries.values()) {
             DocumentFile file = findFile(entry.path);
             if (file == null || !file.isFile()) throw new IOException("Destination file missing: " + entry.path);
@@ -124,6 +128,37 @@ final class SafSnapshotImporter {
             current = next;
         }
         return current;
+    }
+
+    private void verifyExactContents() throws IOException {
+        Set<String> expectedFiles = new HashSet<>(entries.keySet());
+        Set<String> expectedDirectories = new HashSet<>();
+        for (String path : expectedFiles) {
+            String parent = WorkspacePath.parent(path);
+            while (!parent.isEmpty()) { expectedDirectories.add(parent); parent = WorkspacePath.parent(parent); }
+        }
+        Set<String> actualFiles = new HashSet<>(), actualDirectories = new HashSet<>();
+        collectContents(rootFolder(), "", expectedFiles, expectedDirectories, actualFiles, actualDirectories);
+        if (!actualFiles.equals(expectedFiles) || !actualDirectories.equals(expectedDirectories))
+            throw new IOException("Destination contains missing or unexpected files/folders");
+    }
+
+    private void collectContents(DocumentFile directory, String prefix, Set<String> expectedFiles,
+            Set<String> expectedDirectories, Set<String> actualFiles, Set<String> actualDirectories) throws IOException {
+        for (DocumentFile child : directory.listFiles()) {
+            String name = child.getName();
+            if (name == null || name.isBlank() || name.contains("/") || name.contains("\\"))
+                throw new IOException("Destination contains an invalid item name");
+            String path = prefix.isEmpty() ? name : prefix + "/" + name;
+            if (child.isDirectory()) {
+                if (!expectedDirectories.contains(path)) throw new IOException("Unexpected destination directory: " + path);
+                actualDirectories.add(path);
+                collectContents(child, path, expectedFiles, expectedDirectories, actualFiles, actualDirectories);
+            } else if (child.isFile()) {
+                if (!expectedFiles.contains(path)) throw new IOException("Unexpected destination file: " + path);
+                actualFiles.add(path);
+            } else throw new IOException("Destination contains an unsupported item: " + path);
+        }
     }
 
     private DocumentFile findFile(String path) throws IOException {
