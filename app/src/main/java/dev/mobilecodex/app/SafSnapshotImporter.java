@@ -59,7 +59,8 @@ final class SafSnapshotImporter {
     synchronized JSONObject writeFile(String path, String base64) throws Exception {
         Entry entry = entries.get(path);
         if (entry == null) throw new IOException("File is not in the approved snapshot: " + path);
-        if (written.contains(path)) throw new IOException("File was already imported: " + path);
+        rootFolder();
+        if (written.contains(path)) return new JSONObject().put("path", path).put("sha", entry.sha).put("skipped", true);
         if (base64 == null || base64.length() > ((MAX_FILE_BYTES + 2) / 3) * 4 + 16)
             throw new IOException("Encoded file exceeds the import limit: " + path);
         byte[] bytes;
@@ -86,6 +87,8 @@ final class SafSnapshotImporter {
         } finally { if (!valid) created.delete(); }
     }
 
+    synchronized int existingCount() { return written.size(); }
+
     synchronized JSONObject finish() throws Exception {
         if (written.size() != entries.size()) throw new IOException("Snapshot incomplete: " + written.size() + "/" + entries.size());
         verifyExactContents();
@@ -103,7 +106,13 @@ final class SafSnapshotImporter {
     private DocumentFile rootFolder() throws IOException {
         if (projectRoot != null && projectRoot.exists()) return projectRoot;
         DocumentFile existing = selectedTree.findFile(folderName);
-        if (existing != null) throw new IOException("Destination already exists; refusing to overwrite: " + folderName);
+        if (existing != null) {
+            if (!existing.isDirectory()) throw new IOException("Destination exists but is not a folder: " + folderName);
+            projectRoot = existing;
+            directories.put("", projectRoot);
+            adoptExisting(projectRoot, "", expectedDirectories());
+            return projectRoot;
+        }
         projectRoot = selectedTree.createDirectory(folderName);
         if (projectRoot == null) throw new IOException("Could not create destination folder: " + folderName);
         directories.put("", projectRoot);
@@ -130,13 +139,38 @@ final class SafSnapshotImporter {
         return current;
     }
 
+    private Set<String> expectedDirectories() {
+        Set<String> expected = new HashSet<>();
+        for (String path : entries.keySet()) {
+            String parent = WorkspacePath.parent(path);
+            while (!parent.isEmpty()) { expected.add(parent); parent = WorkspacePath.parent(parent); }
+        }
+        return expected;
+    }
+
+    private void adoptExisting(DocumentFile directory, String prefix, Set<String> expectedDirectories) throws Exception {
+        for (DocumentFile child : directory.listFiles()) {
+            String name = child.getName();
+            if (name == null || name.isBlank() || name.contains("/") || name.contains("\\\\"))
+                throw new IOException("Existing destination contains an invalid item name");
+            String path = prefix.isEmpty() ? name : prefix + "/" + name;
+            if (child.isDirectory()) {
+                if (!expectedDirectories.contains(path)) throw new IOException("Unexpected existing directory: " + path);
+                directories.put(path, child);
+                adoptExisting(child, path, expectedDirectories);
+            } else if (child.isFile()) {
+                Entry entry = entries.get(path);
+                if (entry == null) throw new IOException("Unexpected existing file: " + path);
+                if (!gitObjectSha("blob", readAll(child.getUri())).equals(entry.sha))
+                    throw new IOException("Existing file does not match the snapshot: " + path);
+                written.add(path);
+            } else throw new IOException("Existing destination contains an unsupported item: " + path);
+        }
+    }
+
     private void verifyExactContents() throws IOException {
         Set<String> expectedFiles = new HashSet<>(entries.keySet());
-        Set<String> expectedDirectories = new HashSet<>();
-        for (String path : expectedFiles) {
-            String parent = WorkspacePath.parent(path);
-            while (!parent.isEmpty()) { expectedDirectories.add(parent); parent = WorkspacePath.parent(parent); }
-        }
+        Set<String> expectedDirectories = expectedDirectories();
         Set<String> actualFiles = new HashSet<>(), actualDirectories = new HashSet<>();
         collectContents(rootFolder(), "", expectedFiles, expectedDirectories, actualFiles, actualDirectories);
         if (!actualFiles.equals(expectedFiles) || !actualDirectories.equals(expectedDirectories))

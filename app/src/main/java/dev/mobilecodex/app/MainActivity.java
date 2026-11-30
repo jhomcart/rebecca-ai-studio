@@ -584,7 +584,7 @@ public final class MainActivity extends Activity implements Engine.Ui {
                 engine.io.execute(() -> {
                     try {
                         snapshotImporter = new SafSnapshotImporter(MainActivity.this, uri, folder, manifest, treeSha);
-                        respond(id, obj("ready", true, "files", manifest.length(), "destination", folder), null);
+                        respond(id, obj("ready", true, "files", manifest.length(), "alreadyPresent", snapshotImporter.existingCount(), "destination", folder), null);
                     } catch (Exception e) { snapshotImporter = null; respond(id, null, e); }
                 });
             } catch (Exception e) { respond(id, null, e); }
