@@ -89,7 +89,10 @@ public final class MainActivity extends Activity implements Engine.Ui {
     private String approvalId = "", exportId = "";
     private String pendingPickerId, pendingSkillId;
     private static final int IMPORT_PROJECTS = 39, EXPORT_PROJECTS = 40;
-    private String pendingProjectRequest, pendingProjectExport;\n    private String pendingSnapshotRequest, pendingSnapshotFolder, pendingSnapshotTreeSha;\n    private org.json.JSONArray pendingSnapshotManifest;\n    private SafSnapshotImporter snapshotImporter;
+    private String pendingProjectRequest, pendingProjectExport;
+    private String pendingSnapshotRequest, pendingSnapshotFolder, pendingSnapshotTreeSha;
+    private org.json.JSONArray pendingSnapshotManifest;
+    private volatile SafSnapshotImporter snapshotImporter;
     private String pendingImageId;
     private String reconnectProjectKey = "", pendingAttachmentRequest, attachmentDraftKey, exportAttachmentId;
     private final java.util.ArrayDeque<String> pendingUiEvents = new java.util.ArrayDeque<>();
