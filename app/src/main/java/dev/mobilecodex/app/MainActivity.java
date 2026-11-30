@@ -65,7 +65,7 @@ public final class MainActivity extends Activity implements Engine.Ui {
             && uri.getHost() != null && !uri.getHost().isEmpty() && uri.getUserInfo() == null;
     }
     static final String HOST = "appassets.androidplatform.net";
-    private static final int PICK_FOLDER = 31, EXPORT_RECOVERY = 32, IMPORT_SKILL = 33, EXPORT_IMAGE = 34, PICK_ATTACHMENTS = 35, EXPORT_ATTACHMENT = 36, INSTALL_UPDATE = 37, PICK_CHARACTERS = 38;
+    private static final int PICK_FOLDER = 31, EXPORT_RECOVERY = 32, IMPORT_SKILL = 33, EXPORT_IMAGE = 34, PICK_ATTACHMENTS = 35, EXPORT_ATTACHMENT = 36, INSTALL_UPDATE = 37, PICK_CHARACTERS = 38, PICK_SNAPSHOT = 43;
     private WebView web;
     private final ConsultationDispatch proConsultations = new ConsultationDispatch();
     private SafeWebViewLayout root;
@@ -89,7 +89,7 @@ public final class MainActivity extends Activity implements Engine.Ui {
     private String approvalId = "", exportId = "";
     private String pendingPickerId, pendingSkillId;
     private static final int IMPORT_PROJECTS = 39, EXPORT_PROJECTS = 40;
-    private String pendingProjectRequest, pendingProjectExport;
+    private String pendingProjectRequest, pendingProjectExport;\n    private String pendingSnapshotRequest, pendingSnapshotFolder, pendingSnapshotTreeSha;\n    private org.json.JSONArray pendingSnapshotManifest;\n    private SafSnapshotImporter snapshotImporter;
     private String pendingImageId;
     private String reconnectProjectKey = "", pendingAttachmentRequest, attachmentDraftKey, exportAttachmentId;
     private final java.util.ArrayDeque<String> pendingUiEvents = new java.util.ArrayDeque<>();
@@ -419,6 +419,22 @@ public final class MainActivity extends Activity implements Engine.Ui {
             }));
         });
     }
+    private void chooseSnapshotDestination(String id, String folderName, org.json.JSONArray manifest, String treeSha) {
+        if (pendingPickerId != null || pendingSnapshotRequest != null || snapshotImporter != null) {
+            respond(id, null, new IllegalStateException(t("Outra seleção ou importação está em andamento."))); return;
+        }
+        pendingSnapshotRequest = id;
+        pendingSnapshotFolder = folderName;
+        pendingSnapshotManifest = manifest;
+        pendingSnapshotTreeSha = treeSha;
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(pick, PICK_SNAPSHOT); }
+        catch (Exception e) {
+            pendingSnapshotRequest = null; pendingSnapshotFolder = null; pendingSnapshotManifest = null; pendingSnapshotTreeSha = null;
+            respond(id, null, e);
+        }
+    }
     private void chooseFolder(String id, String projectKey) {
         if (pendingPickerId != null) { respond(id, null, new IllegalStateException(t("폴더 선택이 진행 중입니다."))); return; }
         pendingPickerId = id;
@@ -550,6 +566,24 @@ public final class MainActivity extends Activity implements Engine.Ui {
                 int flags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
                 getContentResolver().takePersistableUriPermission(uri, flags);
                 engine.io.execute(() -> { try { characterPacks.setTree(uri); respond(id, characterPacks.refresh(), null); } catch (Exception e) { respond(id, null, e); } });
+            } catch (Exception e) { respond(id, null, e); }
+        } else if (request == PICK_SNAPSHOT) {
+            String id = pendingSnapshotRequest, folder = pendingSnapshotFolder, treeSha = pendingSnapshotTreeSha;
+            org.json.JSONArray manifest = pendingSnapshotManifest;
+            pendingSnapshotRequest = null; pendingSnapshotFolder = null; pendingSnapshotTreeSha = null; pendingSnapshotManifest = null;
+            if (result != RESULT_OK || data == null || data.getData() == null) {
+                respond(id, obj("cancelled", true), null); return;
+            }
+            Uri uri = data.getData();
+            try {
+                int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                engine.io.execute(() -> {
+                    try {
+                        snapshotImporter = new SafSnapshotImporter(MainActivity.this, uri, folder, manifest, treeSha);
+                        respond(id, obj("ready", true, "files", manifest.length(), "destination", folder), null);
+                    } catch (Exception e) { snapshotImporter = null; respond(id, null, e); }
+                });
             } catch (Exception e) { respond(id, null, e); }
         } else if (request == PICK_FOLDER) {
             String id = pendingPickerId; pendingPickerId = null;
@@ -823,6 +857,27 @@ public final class MainActivity extends Activity implements Engine.Ui {
                             respond(id, obj("ok", true), null);
                         } catch (Exception e) { respond(id, null, e); }
                     }); return;
+                }
+                if (action.equals("snapshot.import.begin")) {
+                    String folder = args.getString("folderName"), treeSha = args.getString("treeSha");
+                    org.json.JSONArray manifest = args.getJSONArray("manifest");
+                    runOnUiThread(() -> chooseSnapshotDestination(id, folder, manifest, treeSha)); return;
+                }
+                if (action.equals("snapshot.import.writeFile")) {
+                    SafSnapshotImporter importer = snapshotImporter;
+                    if (importer == null) throw new IllegalStateException("Choose and authorize the destination folder first");
+                    String path = args.getString("path"), base64 = args.getString("base64");
+                    engine.io.execute(() -> { try { respond(id, importer.writeFile(path, base64), null); } catch (Exception e) { respond(id, null, e); } });
+                    return;
+                }
+                if (action.equals("snapshot.import.finish")) {
+                    SafSnapshotImporter importer = snapshotImporter;
+                    if (importer == null) throw new IllegalStateException("No snapshot import is active");
+                    engine.io.execute(() -> {
+                        try { JSONObject receipt = importer.finish(); snapshotImporter = null; respond(id, receipt, null); }
+                        catch (Exception e) { respond(id, null, e); }
+                    });
+                    return;
                 }
                 if (action.equals("files.pick")) { String key = args.optString("projectKey", ""); runOnUiThread(() -> chooseFolder(id, key)); return; }
                 if (action.equals("ui.projects.importFile")) { runOnUiThread(() -> chooseProjectFile(id, null)); return; }
